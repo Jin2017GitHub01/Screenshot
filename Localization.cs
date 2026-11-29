@@ -536,6 +536,34 @@ internal static class L10n
         de: "Pfeil hinzufügen (A) – auf dem Bild ziehen",
         pt: "Adicionar seta (A) – arraste sobre a imagem");
 
+    public static string ToolHighlight => Get(
+        en: "Highlight",
+        ko: "형광펜",
+        ja: "蛍光ペン",
+        zhHans: "高亮",
+        zhHant: "螢光筆",
+        hi: "हाइलाइट",
+        ur: "ہائی لائٹ",
+        ru: "Маркер",
+        es: "Resaltar",
+        fr: "Surligner",
+        de: "Textmarker",
+        pt: "Realçar");
+
+    public static string ToolHighlightTip => Get(
+        en: "Highlight (H) – drag on the image (hold Shift for a straight line)",
+        ko: "형광펜 (H) – 이미지 위에서 드래그하세요 (Shift를 누르면 직선)",
+        ja: "蛍光ペン (H) – 画像上をドラッグしてハイライト (Shiftで直線)",
+        zhHans: "高亮标记 (H) – 在图像上拖动涂抹（按住 Shift 绘制直线）",
+        zhHant: "螢光筆 (H) – 在圖片上拖曳標記（按住 Shift 繪製直線）",
+        hi: "हाइलाइट करें (H) – छवि पर ड्रैग करें (सीधी रेखा के लिए Shift दबाए रखें)",
+        ur: "ہائی لائٹ کریں (H) – تصویر پر ڈریگ کریں (سیدھی لائن کے لیے Shift دبائیں)",
+        ru: "Маркер (H) – проведите по изображению (удерживайте Shift для прямой линии)",
+        es: "Resaltador (H) – arrastra sobre la imagen (mantén Shift para línea recta)",
+        fr: "Surligneur (H) – faites glisser sur l’image (Maj pour une ligne droite)",
+        de: "Textmarker (H) – auf dem Bild ziehen (Umschalttaste für gerade Linie)",
+        pt: "Marca-texto (H) – arraste sobre a imagem (segure Shift para linha reta)");
+
     public static string ToolCrop => Get(
         en: "Crop",
         ko: "자르기",
@@ -817,6 +845,20 @@ internal static class L10n
         fr: "Faites glisser sur l’image pour dessiner une flèche",
         de: "Ziehen Sie auf dem Bild, um einen Pfeil zu zeichnen",
         pt: "Arraste sobre a imagem para desenhar uma seta");
+
+    public static string ToastHighlightHint => Get(
+        en: "Drag on the image to highlight (hold Shift for a straight line)",
+        ko: "이미지 위에서 드래그하여 강조 표시하세요 (Shift를 누르면 직선)",
+        ja: "画像上をドラッグしてハイライト (Shiftキーで直線)",
+        zhHans: "在图像上拖动进行高亮标记（按住 Shift 绘制直线）",
+        zhHant: "在圖片上拖曳以進行螢光筆標記（按住 Shift 繪製直線）",
+        hi: "हाइलाइट करने के लिए छवि पर ड्रैग करें (सीधी रेखा के लिए Shift दबाएं)",
+        ur: "ہائی لائٹ کرنے کے لیے تصویر پر ڈریگ کریں (سیدھی لائن کے لیے Shift دبائیں)",
+        ru: "Проведите по изображению для выделения маркером (Shift — прямая линия)",
+        es: "Arrastra sobre la imagen para resaltar (mantén Shift para línea recta)",
+        fr: "Faites glisser sur l’image pour surligner (Maj pour une ligne droite)",
+        de: "Ziehen Sie auf dem Bild zum Markieren (Umschalttaste für gerade Linie)",
+        pt: "Arraste sobre a imagem para realçar (segure Shift para linha reta)");
 
     public static string ToastCropHint => Get(
         en: "Drag on the image to select the region to keep",

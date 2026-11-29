@@ -144,6 +144,13 @@
                                 <TextBlock x:Name="ArrowToolLabel" Text="Arrow"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="HighlightToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
+                                Margin="6,0,0,0" Click="HighlightToolButton_Click" ToolTip="Highlight (H) – drag on the image (hold Shift for a straight line)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7E6;" Style="{StaticResource IconText}"/>
+                                <TextBlock x:Name="HighlightToolLabel" Text="Highlight"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="CropToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
                                 Margin="6,0,0,0" Click="CropToolButton_Click" ToolTip="Crop image (K) – drag a rectangle on the image">
                             <StackPanel Orientation="Horizontal">
