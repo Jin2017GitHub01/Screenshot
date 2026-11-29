@@ -11,6 +11,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Header -->
@@ -55,8 +56,29 @@
             </StackPanel>
         </Border>
 
+        <!-- System Tray Icon card -->
+        <Border Grid.Row="2" Margin="0,14,0,0" CornerRadius="14" Padding="16,14"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock x:Name="TrayHeaderText" Text="System Tray Icon" FontSize="14" FontWeight="SemiBold"/>
+                <TextBlock x:Name="TrayDescText" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                           TextWrapping="Wrap" Margin="0,4,0,10"
+                           Text="Drag the tray icon from the hidden icons menu (^) onto the taskbar, or enable it in Taskbar settings to keep it always visible."/>
+                <Button x:Name="OpenTaskbarSettingsButton" Style="{StaticResource BaseButton}"
+                        Padding="12,8" HorizontalAlignment="Left"
+                        Click="OpenTaskbarSettingsButton_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="OpenTaskbarSettingsButtonText" Text="Open Taskbar Settings"
+                                   FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
         <!-- Language card -->
-        <Border Grid.Row="2" Margin="0,14,0,18" CornerRadius="14" Padding="16,14"
+        <Border Grid.Row="3" Margin="0,14,0,18" CornerRadius="14" Padding="16,14"
                 Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
             <StackPanel>
                 <TextBlock x:Name="LangHeaderText" Text="Language" FontSize="14" FontWeight="SemiBold"/>
@@ -69,7 +91,7 @@
         </Border>
 
         <!-- Footer -->
-        <Button x:Name="CloseButton" Grid.Row="3" Style="{StaticResource BaseButton}"
+        <Button x:Name="CloseButton" Grid.Row="4" Style="{StaticResource BaseButton}"
                 HorizontalAlignment="Right" MinWidth="92" Click="CloseButton_Click" Content="Close"/>
     </Grid>
 </Window>

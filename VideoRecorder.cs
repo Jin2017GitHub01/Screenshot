@@ -143,14 +143,14 @@ internal sealed class VideoRecorder : IDisposable
             int stride = encodeWidth * 4;
             int frameBytes = stride * encodeHeight;
 
-            // 1. GDI DIB section (positive biHeight = bottom-up, matching MFVideoFormat_RGB32 default stride).
+            // 1. GDI DIB section (negative biHeight = top-down, matching positive MF_MT_DEFAULT_STRIDE).
             screenDc = GetDC(IntPtr.Zero);
             memDc = CreateCompatibleDC(screenDc);
             var bmi = new BITMAPINFOHEADER
             {
                 biSize = Marshal.SizeOf<BITMAPINFOHEADER>(),
                 biWidth = encodeWidth,
-                biHeight = encodeHeight,
+                biHeight = -encodeHeight,
                 biPlanes = 1,
                 biBitCount = 32,
                 biCompression = 0,

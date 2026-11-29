@@ -42,7 +42,7 @@
   </Resources>
 
   <Applications>
-    <Application Id="App" Executable="Screenshot.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="App" Executable="CaptureEverything.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="Capture Everything"
         Description="Catch every pixel: drag to select any region, instantly copied to the clipboard."

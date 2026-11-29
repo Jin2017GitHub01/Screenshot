@@ -10,7 +10,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <AssemblyName>Screenshot</AssemblyName>
+    <AssemblyName>CaptureEverything</AssemblyName>
+    <AssemblyTitle>CaptureEverything</AssemblyTitle>
     <RootNamespace>Screenshot</RootNamespace>
     <Product>Capture Everything</Product>
     <!-- WPF app: DPI awareness belongs in app.manifest, not WinForms' ApplicationHighDpiMode. -->

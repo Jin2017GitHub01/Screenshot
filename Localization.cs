@@ -268,18 +268,18 @@ internal static class L10n
         pt: "Capture Everything continua em execução");
 
     public static string TrayStillRunningText => Get(
-        en: "Click the tray icon to capture a screenshot. Right-click it for more options.",
-        ko: "트레이 아이콘을 클릭하면 화면을 캡처합니다. 우클릭하면 더 많은 메뉴를 볼 수 있습니다.",
-        ja: "トレイアイコンをクリックすると画面をキャプチャします。右クリックでその他のメニューを表示します。",
-        zhHans: "点击托盘图标即可截图，右键点击查看更多选项。",
-        zhHant: "點擊系統匣圖示即可擷取畫面，按右鍵可查看更多選項。",
-        hi: "स्क्रीनशॉट लेने के लिए ट्रे आइकन पर क्लिक करें। अधिक विकल्पों के लिए राइट-क्लिक करें।",
-        ur: "اسکرین شاٹ لینے کے لیے ٹرے آئیکن پر کلک کریں۔ مزید اختیارات کے لیے رائٹ کلک کریں۔",
-        ru: "Нажмите на значок в трее, чтобы сделать снимок экрана. Нажмите правой кнопкой мыши для других опций.",
-        es: "Haz clic en el icono de la bandeja para capturar la pantalla. Haz clic derecho para más opciones.",
-        fr: "Cliquez sur l’icône de la barre d’état pour capturer l’écran. Faites un clic droit pour plus d’options.",
-        de: "Klicken Sie auf das Taskleistensymbol für einen Screenshot. Rechtsklick für weitere Optionen.",
-        pt: "Clique no ícone da bandeja para capturar a tela. Clique com o botão direito para mais opções.");
+        en: "Click the tray icon to capture, or right-click for more options. Tip: Drag the icon onto the taskbar to keep it always visible.",
+        ko: "트레이 아이콘을 클릭하면 캡처하고, 우클릭하면 메뉴가 열립니다. 팁: 아이콘을 작업 표시줄로 드래그하면 항상 표시됩니다.",
+        ja: "トレイアイコンをクリックでキャプチャ、右クリックでメニューを開きます。ヒント：アイコンをタスクバーにドラッグすると常時表示できます。",
+        zhHans: "点击托盘图标即可截图，右键查看更多选项。提示：将图标拖到任务栏即可始终显示。",
+        zhHant: "點擊系統匣圖示即可截圖，按右鍵查看更多選項。提示：將圖示拖曳至工作列即可保持永遠顯示。",
+        hi: "कैप्चर करने के लिए ट्रे आइकन पर क्लिक करें, या अधिक विकल्पों के लिए राइट-क्लिक करें। टिप: हमेशा दिखाने के लिए आइकन को टास्कबार पर खींचें।",
+        ur: "کیپچر کرنے کے لیے ٹرے آئیکن پر کلک کریں، یا مزید اختیارات کے لیے رائٹ کلک کریں۔ اشارہ: ہمیشہ دکھانے کے لیے آئیکن کو ٹاسک بار پر کھینچیں۔",
+        ru: "Нажмите на значок в трее для снимка или правой кнопкой для меню. Совет: перетащите значок на панель задач, чтобы он был виден всегда.",
+        es: "Haz clic en el icono de la bandeja para capturar o clic derecho para más opciones. Consejo: arrástralo a la barra de tareas para verlo siempre.",
+        fr: "Cliquez sur l’icône pour capturer ou clic droit pour plus d’options. Astuce : faites-la glisser sur la barre des tâches pour la garder visible.",
+        de: "Klicken Sie auf das Symbol für einen Screenshot oder rechtsklicken Sie für Optionen. Tipp: Ziehen Sie es auf die Taskleiste, um es immer anzuzeigen.",
+        pt: "Clique no ícone da bandeja para capturar ou com o botão direito para opções. Dica: arraste o ícone para a barra de tarefas para mantê-lo visível.");
 
     // --- Main window header ---
     public static string AppSubtitle => Get(
@@ -1156,6 +1156,48 @@ internal static class L10n
         fr: "Lorsque cette option est désactivée, la touche Impr. écran utilise l’outil Capture Windows.",
         de: "Wenn deaktiviert, öffnet die Druck-Taste das Windows-Snipping Tool.",
         pt: "Quando desativado, pressionar Print Screen usa a Ferramenta de Captura do Windows.");
+
+    public static string SettingsTrayHeader => Get(
+        en: "System Tray Icon",
+        ko: "시스템 트레이 아이콘",
+        ja: "システムトレイアイコン",
+        zhHans: "系统托盘图标",
+        zhHant: "系統匣圖示",
+        hi: "सिस्टम ट्रे आइकन",
+        ur: "سسٹم ٹرے آئیکن",
+        ru: "Значок в системном трее",
+        es: "Icono de la bandeja del sistema",
+        fr: "Icône de la barre d’état système",
+        de: "System-Tray-Symbol",
+        pt: "Ícone da bandeja do sistema");
+
+    public static string SettingsTrayDesc => Get(
+        en: "Drag the tray icon from the hidden icons menu (^) onto the taskbar, or enable it in Taskbar settings to keep it always visible.",
+        ko: "숨겨진 아이콘 메뉴(^)에서 아이콘을 작업 표시줄로 드래그하거나, 작업 표시줄 설정에서 켜면 항상 표시할 수 있습니다.",
+        ja: "隠れているインジケーター（^）からタスクバーへアイコンをドラッグするか、タスクバーの設定でオンにすると常時表示できます。",
+        zhHans: "从隐藏图标菜单 (^) 将托盘图标拖到任务栏，或在任务栏设置中启用，即可使其始终显示。",
+        zhHant: "從隱藏圖示選單 (^) 將圖示拖曳至工作列，或在工作列設定中啟用，即可保持永遠顯示。",
+        hi: "आइकन को हमेशा दिखाने के लिए हिडन आइकन मेनू (^) से टास्कबार पर खींचें, या टास्कबार सेटिंग्स में इसे चालू करें।",
+        ur: "آئیکن کو ہمیشہ دکھانے کے لیے پوشیدہ آئیکن مینو (^) سے ٹاسک بار پر کھینچیں، یا ٹاسک بار سیٹنگز میں اسے آن کریں۔",
+        ru: "Перетащите значок из меню скрытых значков (^) на панель задач или включите его в параметрах панели задач, чтобы он был виден всегда.",
+        es: "Arrastra el icono desde el menú de iconos ocultos (^) a la barra de tareas o actívalo en la configuración de la barra de tareas para verlo siempre.",
+        fr: "Faites glisser l’icône depuis le menu des icônes cachées (^) vers la barre des tâches ou activez-la dans les paramètres pour la garder visible.",
+        de: "Ziehen Sie das Symbol aus dem Überlaufmenü (^) auf die Taskleiste oder aktivieren Sie es in den Taskleisteneinstellungen, um es immer anzuzeigen.",
+        pt: "Arraste o ícone do menu de ícones ocultos (^) para a barra de tarefas ou ative-o nas configurações da barra de tarefas para mantê-lo sempre visível.");
+
+    public static string SettingsOpenTaskbarSettings => Get(
+        en: "Open Taskbar Settings",
+        ko: "작업 표시줄 설정 열기",
+        ja: "タスクバーの設定を開く",
+        zhHans: "打开任务栏设置",
+        zhHant: "開啟工作列設定",
+        hi: "टास्कबार सेटिंग्स खोलें",
+        ur: "ٹاسک بار سیٹنگز کھولیں",
+        ru: "Открыть параметры панели задач",
+        es: "Abrir configuración de la barra de tareas",
+        fr: "Ouvrir les paramètres de la barre des tâches",
+        de: "Taskleisteneinstellungen öffnen",
+        pt: "Abrir configurações da barra de tarefas");
 
     public static string SettingsClose => Get(
         en: "Close",

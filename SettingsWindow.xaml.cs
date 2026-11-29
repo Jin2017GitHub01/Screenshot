@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -84,6 +85,9 @@ public partial class SettingsWindow : Window
         ShortcutHeaderText.Text = L10n.SettingsShortcutHeader;
         PrintScreenLabelText.Text = L10n.SettingsPrintScreenLabel;
         PrintScreenDescText.Text = L10n.SettingsPrintScreenDesc;
+        TrayHeaderText.Text = L10n.SettingsTrayHeader;
+        TrayDescText.Text = L10n.SettingsTrayDesc;
+        OpenTaskbarSettingsButtonText.Text = L10n.SettingsOpenTaskbarSettings;
         LangHeaderText.Text = L10n.SettingsLanguageHeader;
         LangDescText.Text = L10n.SettingsLanguageDesc;
         CloseButton.Content = L10n.SettingsClose;
@@ -114,6 +118,15 @@ public partial class SettingsWindow : Window
 
     private void PrintScreenToggleButton_Click(object sender, RoutedEventArgs e) =>
         L10n.SetUsePrintScreenKey(!L10n.UsePrintScreenKey);
+
+    private void OpenTaskbarSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:taskbar") { UseShellExecute = true });
+        }
+        catch { /* ignore if URI cannot be launched */ }
+    }
 
     private void StyleLanguageButton(Button button, UIElement checkIcon, bool selected)
     {
