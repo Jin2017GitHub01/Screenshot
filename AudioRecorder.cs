@@ -160,7 +160,7 @@ internal sealed class AudioRecorder : IDisposable
         (format.Encoding == WaveFormatEncoding.IeeeFloat ||
          (format is WaveFormatExtensible ext && ext.SubFormat == KsDataFormatSubtypeIeeeFloat));
 
-    private static float MeasurePeak(ReadOnlySpan<byte> data, WaveFormat format)
+    internal static float MeasurePeak(ReadOnlySpan<byte> data, WaveFormat format)
     {
         float peak = 0;
         if (IsFloat32(format))

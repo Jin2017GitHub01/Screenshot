@@ -25,8 +25,11 @@ public partial class MainWindow : Window
         InitAnnotationTools();
         InitRecording();
         ApplyLanguage();
-        L10n.LanguageChanged += (_, _) => ApplyLanguage();
+        L10n.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => L10n.LanguageChanged -= OnLanguageChanged;
     }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => ApplyLanguage();
 
     private void SettingButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
@@ -168,7 +171,7 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    private void SetCurrent(BitmapSource image, bool clearHistory = true)
+    internal void SetCurrent(BitmapSource image, bool clearHistory = true)
     {
         if (clearHistory) _cropHistory.Clear();
         _current = image;
@@ -636,7 +639,7 @@ public partial class MainWindow : Window
     private void Undo_Click(object sender, RoutedEventArgs e) => UndoLastAnnotation();
 
     /// <summary>Deletes the currently selected/active annotation, or the most recently created one if none is selected.</summary>
-    private bool DeleteSelectedOrLastAnnotation()
+    internal bool DeleteSelectedOrLastAnnotation()
     {
         if (_activeText?.Parent is Border activeHolder && AnnotationCanvas.Children.Contains(activeHolder))
         {
@@ -682,7 +685,7 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void UndoLastAnnotation()
+    internal void UndoLastAnnotation()
     {
         EndTextEditing();
         int count = AnnotationCanvas.Children.Count;
@@ -1004,7 +1007,7 @@ public partial class MainWindow : Window
         Math.Clamp(p.X, 0, Math.Max(0, AnnotationCanvas.ActualWidth)),
         Math.Clamp(p.Y, 0, Math.Max(0, AnnotationCanvas.ActualHeight)));
 
-    private Shapes.Path CreateArrow(Point start)
+    internal Shapes.Path CreateArrow(Point start)
     {
         var path = new Shapes.Path
         {
@@ -1067,9 +1070,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Arrow thickness follows the shared size control (24 → 4 px, 80 → ~13 px).</summary>
-    private static double ArrowThickness(int sizeIndex) => Math.Max(2, TextSizes[sizeIndex] / 6);
+    internal static double ArrowThickness(int sizeIndex) => Math.Max(2, TextSizes[sizeIndex] / 6);
 
-    private static void UpdateArrowGeometry(Shapes.Path path)
+    internal static void UpdateArrowGeometry(Shapes.Path path)
     {
         var d = (ArrowData)path.Tag;
         var geometry = new PathGeometry();
@@ -1098,7 +1101,7 @@ public partial class MainWindow : Window
         path.Data = geometry;
     }
 
-    private Shapes.Path CreateHighlight(Point start)
+    internal Shapes.Path CreateHighlight(Point start)
     {
         Point clamped = ClampToCanvas(start);
         var path = new Shapes.Path
@@ -1159,9 +1162,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Highlighter band height follows the shared size control (12 → 12 px, 24 → 23 px, 80 → 76 px).</summary>
-    private static double HighlightThickness(int sizeIndex) => Math.Max(12, TextSizes[sizeIndex] * 0.95);
+    internal static double HighlightThickness(int sizeIndex) => Math.Max(12, TextSizes[sizeIndex] * 0.95);
 
-    private static void UpdateHighlightGeometry(Shapes.Path path)
+    internal static void UpdateHighlightGeometry(Shapes.Path path)
     {
         var d = (HighlightData)path.Tag;
         var geometry = new PathGeometry();
@@ -1188,7 +1191,7 @@ public partial class MainWindow : Window
         RefreshChrome();
     }
 
-    private void SelectArrow(Shapes.Path? arrow)
+    internal void SelectArrow(Shapes.Path? arrow)
     {
         _selectedArrow = arrow;
         if (arrow?.Tag is ArrowData d)
@@ -1201,7 +1204,7 @@ public partial class MainWindow : Window
         RefreshChrome();
     }
 
-    private void SelectHighlight(Shapes.Path? highlight)
+    internal void SelectHighlight(Shapes.Path? highlight)
     {
         _selectedHighlight = highlight;
         if (highlight?.Tag is HighlightData d)
@@ -1358,7 +1361,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The captured image with all annotations burned in at full pixel resolution.</summary>
-    private BitmapSource? GetOutputImage()
+    internal BitmapSource? GetOutputImage()
     {
         if (_current is null) return null;
 
@@ -1696,6 +1699,7 @@ public partial class MainWindow : Window
 
     internal void DisposeRecorder()
     {
+        L10n.LanguageChanged -= OnLanguageChanged;
         try { _settingsWindow?.Close(); } catch { /* best effort */ }
         CloseVideoOverlay();
         _videoRecorder.Dispose();

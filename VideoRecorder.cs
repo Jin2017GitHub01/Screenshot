@@ -270,7 +270,7 @@ internal sealed class VideoRecorder : IDisposable
         }
     }
 
-    private static (int Width, int Height) ComputeEncodeSize(int width, int height)
+    internal static (int Width, int Height) ComputeEncodeSize(int width, int height)
     {
         double scale = 1.0;
         if (width > MaxVideoWidth || height > MaxVideoHeight)
@@ -410,7 +410,7 @@ internal sealed class VideoRecorder : IDisposable
     }
 
     /// <summary>Converts WASAPI loopback audio (float32 or int16, any channel count) to 16-bit stereo PCM.</summary>
-    private static byte[]? ConvertToStereoPcm16(ReadOnlySpan<byte> data, WaveFormat src, int dstRate, out float peak)
+    internal static byte[]? ConvertToStereoPcm16(ReadOnlySpan<byte> data, WaveFormat src, int dstRate, out float peak)
     {
         peak = 0;
         int channels = Math.Max(1, src.Channels);
@@ -458,7 +458,7 @@ internal sealed class VideoRecorder : IDisposable
         return output;
     }
 
-    private static short FloatToInt16(float sample) =>
+    internal static short FloatToInt16(float sample) =>
         (short)Math.Clamp((int)Math.Round(sample * 32767f), short.MinValue, short.MaxValue);
 
     private void DrainAudioQueue(IMFSinkWriter sinkWriter, int audioStreamIndex, ref long audioFramesWritten)
@@ -540,7 +540,7 @@ internal sealed class VideoRecorder : IDisposable
         catch { /* best effort */ }
     }
 
-    private static long PackUInt32(int hi, int lo) => ((long)hi << 32) | (uint)lo;
+    internal static long PackUInt32(int hi, int lo) => ((long)hi << 32) | (uint)lo;
 
     public void Dispose()
     {

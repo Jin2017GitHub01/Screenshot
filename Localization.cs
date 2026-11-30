@@ -1289,9 +1289,11 @@ internal static class L10n
     private static bool LoadInitialPrintScreenKey() =>
         ReadSettingsData()?.UsePrintScreenKey ?? true;
 
-    public static AppLanguage DetectSystemLanguage()
+    public static AppLanguage DetectSystemLanguage() =>
+        DetectLanguageForCulture(CultureInfo.CurrentUICulture);
+
+    internal static AppLanguage DetectLanguageForCulture(CultureInfo culture)
     {
-        var culture = CultureInfo.CurrentUICulture;
         string name = culture.Name;
         string iso = culture.TwoLetterISOLanguageName.ToLowerInvariant();
 

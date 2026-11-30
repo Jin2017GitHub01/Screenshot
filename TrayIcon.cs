@@ -29,6 +29,8 @@ internal sealed class TrayIcon : IDisposable
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
 
+    internal ContextMenuStrip ContextMenu => _menu;
+
     public TrayIcon()
     {
         _menu = new ContextMenuStrip();

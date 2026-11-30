@@ -3,6 +3,7 @@
 [Oo]bj/
 out/
 publish/
+[Tt]est[Rr]esults/
 
 # Store & MSIX packaging outputs
 dist/

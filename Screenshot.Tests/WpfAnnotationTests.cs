@@ -1,0 +1,423 @@
+using System.Collections.Concurrent;
+using System.IO;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Xunit;
+
+namespace Screenshot.Tests;
+
+[Collection("L10nAndWpf")]
+public sealed class WpfAnnotationTests
+{
+    public static IEnumerable<object[]> AllLanguagesMemberData =>
+        L10n.SupportedLanguages.Select(item => new object[] { item.Code, item.NativeName });
+
+    [Fact]
+    public void ArrowAndHighlightThickness_ScaleMonotonically()
+    {
+        double prevArrow = 0;
+        double prevHighlight = 0;
+        for (int i = 0; i <= 10; i++)
+        {
+            double arrow = MainWindow.ArrowThickness(i);
+            double highlight = MainWindow.HighlightThickness(i);
+            Assert.True(arrow >= prevArrow);
+            Assert.True(highlight >= prevHighlight);
+            Assert.True(highlight > arrow);
+            prevArrow = arrow;
+            prevHighlight = highlight;
+        }
+    }
+
+    [Fact]
+    public void CanvasAnnotations_AddSelectDeleteAndUndo_WorkInStaThread()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var bitmap = CreateSolidBitmap(200, 120, Colors.White);
+                window.SetCurrent(bitmap);
+
+                var arrow = window.CreateArrow(new Point(20, 20));
+                var highlight = window.CreateHighlight(new Point(40, 60));
+                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+
+                // Select and delete the highlight individually.
+                window.SelectHighlight(highlight);
+                Assert.True(window.DeleteSelectedOrLastAnnotation());
+                Assert.Single(window.AnnotationCanvas.Children);
+                Assert.Contains(arrow, window.AnnotationCanvas.Children.Cast<UIElement>());
+
+                // Undo removes the remaining arrow.
+                window.UndoLastAnnotation();
+                Assert.Empty(window.AnnotationCanvas.Children);
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Fact]
+    public void GetOutputImage_BurnsHighlightIntoBitmapPixels()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var bitmap = CreateSolidBitmap(200, 120, Colors.White);
+                window.SetCurrent(bitmap);
+
+                window.AnnotationCanvas.Width = 200;
+                window.AnnotationCanvas.Height = 120;
+                window.AnnotationCanvas.Measure(new Size(200, 120));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 200, 120));
+                window.AnnotationCanvas.UpdateLayout();
+
+                // Draw a horizontal highlight stroke across the center (y = 60).
+                var highlight = window.CreateHighlight(new Point(20, 60));
+                var tag = highlight.Tag!;
+                var pointsField = tag.GetType().GetField("Points")!;
+                var points = (List<Point>)pointsField.GetValue(tag)!;
+                points.Add(new Point(180, 60));
+                MainWindow.UpdateHighlightGeometry(highlight);
+
+                window.AnnotationCanvas.Measure(new Size(200, 120));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 200, 120));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var output = window.GetOutputImage();
+                Assert.NotNull(output);
+                Assert.Equal(200, output!.PixelWidth);
+                Assert.Equal(120, output.PixelHeight);
+
+                // Corner pixel (5, 5) should still be untouched white (B=255, G=255, R=255).
+                byte[] corner = ReadPixel(output, 5, 5);
+                Assert.Equal(255, corner[0]);
+                Assert.Equal(255, corner[1]);
+                Assert.Equal(255, corner[2]);
+
+                // Center pixel (100, 60) should be blended with the highlight color (not pure white).
+                byte[] center = ReadPixel(output, 100, 60);
+                Assert.True(center[0] < 240 || center[1] < 240 || center[2] < 240,
+                    $"Expected highlighted center pixel to differ from white, got B={center[0]}, G={center[1]}, R={center[2]}.");
+
+                ScreenCaptureTests.SavePng(output, "00_exported_annotated_image.png");
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Theory]
+    [MemberData(nameof(AllLanguagesMemberData))]
+    public void LanguageUiAndScreenshots_VerifyAllLabelsAndCaptureScreenshots_ForLanguage(
+        string code, string nativeName)
+    {
+        RunInSta(() =>
+        {
+            var original = L10n.Current;
+            var targetLang = L10n.SupportedLanguages.First(x => x.Code == code).Language;
+            var window = new MainWindow();
+            try
+            {
+                L10n.SetLanguage(targetLang);
+
+                // 1. Verify MainWindow localized labels match L10n for this language
+                Assert.Equal(L10n.AppSubtitle, window.SubtitleText.Text);
+                Assert.Equal(L10n.NewCapture, window.CaptureLabel.Text);
+                Assert.Equal(L10n.RecordAudio, window.RecordLabel.Text);
+                Assert.Equal(L10n.RecordVideo, window.VideoLabel.Text);
+                Assert.Equal(L10n.EmptyTitle, window.EmptyTitleText.Text);
+                Assert.Equal(L10n.ToolText, window.TextToolLabel.Text);
+                Assert.Equal(L10n.ToolArrow, window.ArrowToolLabel.Text);
+                Assert.Equal(L10n.ToolHighlight, window.HighlightToolLabel.Text);
+                Assert.Equal(L10n.ToolCrop, window.CropToolLabel.Text);
+                Assert.Equal(L10n.Copy, window.CopyLabel.Text);
+                Assert.Equal(L10n.SaveAs, window.SaveLabel.Text);
+
+                // 2. Capture screenshot of MainWindow in Empty state for this language
+                string emptyFile = Path.Combine(code, "1_main_empty.png");
+                var emptySnap = RenderWindowContentToBitmap(window, 980, 620);
+                ScreenCaptureTests.SavePng(emptySnap, emptyFile);
+
+                // 3. Load sample capture, add Highlight, Arrow, and localized Text label, then capture MainWindow screenshot
+                var sampleBmp = CreateCheckerGradientBitmap(640, 360);
+                window.SetCurrent(sampleBmp);
+                window.AnnotationCanvas.Measure(new Size(640, 360));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 640, 360));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var highlight = window.CreateHighlight(new Point(80, 140));
+                var hTag = highlight.Tag!;
+                var points = (List<Point>)hTag.GetType().GetField("Points")!.GetValue(hTag)!;
+                points.Add(new Point(460, 140));
+                MainWindow.UpdateHighlightGeometry(highlight);
+
+                var arrow = window.CreateArrow(new Point(130, 265));
+                var aTag = arrow.Tag!;
+                aTag.GetType().GetField("End")!.SetValue(aTag, new Point(350, 170));
+                MainWindow.UpdateArrowGeometry(arrow);
+
+                var textLabel = new TextBlock
+                {
+                    Text = $"{nativeName} ({code}) – {L10n.AppSubtitle}",
+                    FontSize = 22,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B))
+                };
+                Canvas.SetLeft(textLabel, 88);
+                Canvas.SetTop(textLabel, 124);
+                window.AnnotationCanvas.Children.Add(textLabel);
+
+                string annotatedFile = Path.Combine(code, "2_main_annotated.png");
+                var annotatedSnap = RenderWindowContentToBitmap(window, 980, 620);
+                ScreenCaptureTests.SavePng(annotatedSnap, annotatedFile);
+
+                // 4. Verify SettingsWindow localized labels and capture SettingsWindow screenshot for this language
+                var settings = new SettingsWindow();
+                Assert.Equal(L10n.SettingsTitle, settings.Title);
+                Assert.Equal(L10n.SettingsTitle, settings.HeaderTitle.Text);
+                Assert.Equal(L10n.SettingsShortcutHeader, settings.ShortcutHeaderText.Text);
+                Assert.Equal(L10n.SettingsPrintScreenLabel, settings.PrintScreenLabelText.Text);
+                Assert.Equal(L10n.SettingsTrayHeader, settings.TrayHeaderText.Text);
+                Assert.Equal(L10n.SettingsOpenTaskbarSettings, settings.OpenTaskbarSettingsButtonText.Text);
+                Assert.Equal(L10n.SettingsLanguageHeader, settings.LangHeaderText.Text);
+                Assert.Equal(L10n.SettingsClose, settings.CloseButton.Content);
+
+                string settingsFile = Path.Combine(code, "3_settings.png");
+                var settingsSnap = RenderWindowContentToBitmap(settings, 460, 660);
+                ScreenCaptureTests.SavePng(settingsSnap, settingsFile);
+                settings.Close();
+
+                // 5. Verify TrayIcon context menu localized items and capture System Tray menu screenshot
+                using var tray = new TrayIcon();
+                Assert.Equal(L10n.TrayCaptureScreen, tray.ContextMenu.Items[0].Text);
+                Assert.Equal(L10n.TrayCaptureAudio, tray.ContextMenu.Items[1].Text);
+                Assert.Equal(L10n.TrayCaptureVideo, tray.ContextMenu.Items[2].Text);
+                Assert.Equal(L10n.TrayOpen, tray.ContextMenu.Items[3].Text);
+                Assert.Equal(L10n.TraySetting, tray.ContextMenu.Items[4].Text);
+                Assert.Equal(L10n.TrayExit, tray.ContextMenu.Items[6].Text);
+
+                string trayFile = Path.Combine(code, "4_tray_menu.png");
+                var traySnap = RenderTrayMenuSnapshot(tray);
+                ScreenCaptureTests.SavePng(traySnap, trayFile);
+
+                Assert.True(File.Exists(Path.Combine(ScreenCaptureTests.ScreenshotsDir, emptyFile)));
+                Assert.True(File.Exists(Path.Combine(ScreenCaptureTests.ScreenshotsDir, annotatedFile)));
+                Assert.True(File.Exists(Path.Combine(ScreenCaptureTests.ScreenshotsDir, settingsFile)));
+                Assert.True(File.Exists(Path.Combine(ScreenCaptureTests.ScreenshotsDir, trayFile)));
+            }
+            finally
+            {
+                L10n.SetLanguage(original);
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    private static BitmapSource RenderWindowContentToBitmap(Window window, int width, int height)
+    {
+        var element = (FrameworkElement)window.Content;
+        window.Content = null;
+        try
+        {
+            var host = new Border
+            {
+                Width = width,
+                Height = height,
+                Background = (Brush)Application.Current.FindResource("BgBrush"),
+                Child = element
+            };
+            host.Measure(new Size(width, height));
+            host.Arrange(new Rect(0, 0, width, height));
+            host.UpdateLayout();
+
+            var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(host);
+            host.Child = null;
+            rtb.Freeze();
+            return rtb;
+        }
+        finally
+        {
+            window.Content = element;
+        }
+    }
+
+    private static BitmapSource RenderTrayMenuSnapshot(TrayIcon tray)
+    {
+        const int snapW = 320;
+        const int snapH = 240;
+
+        // Capture the real bottom-right system tray area of the primary monitor as the backdrop.
+        int screenW = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXSCREEN);
+        int screenH = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYSCREEN);
+        int grabX = Math.Max(0, screenW - snapW);
+        int grabY = Math.Max(0, screenH - snapH);
+        var backdrop = ScreenCapture.Capture(new Int32Rect(grabX, grabY, Math.Min(snapW, screenW), Math.Min(snapH, screenH)));
+
+        // Build a visual matching the WinForms ContextMenuStrip popped up above the system tray.
+        var menuStack = new StackPanel { Margin = new Thickness(0, 4, 0, 4) };
+        for (int i = 0; i < tray.ContextMenu.Items.Count; i++)
+        {
+            var item = tray.ContextMenu.Items[i];
+            if (item is System.Windows.Forms.ToolStripSeparator)
+            {
+                menuStack.Children.Add(new Border
+                {
+                    Height = 1,
+                    Margin = new Thickness(30, 4, 4, 4),
+                    Background = new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD4))
+                });
+            }
+            else
+            {
+                menuStack.Children.Add(new TextBlock
+                {
+                    Text = item.Text,
+                    FontSize = 12.5,
+                    FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = Brushes.Black,
+                    Margin = new Thickness(32, 5, 24, 5)
+                });
+            }
+        }
+
+        var menuGrid = new Grid();
+        // Left icon gutter matching standard Windows context menu strip
+        menuGrid.Children.Add(new Border
+        {
+            Width = 26,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0))
+        });
+        menuGrid.Children.Add(menuStack);
+
+        var menuPopup = new Border
+        {
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xA0)),
+            BorderThickness = new Thickness(1),
+            MinWidth = 165,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(78, 0, 0, 46),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 10,
+                ShadowDepth = 2,
+                Opacity = 0.4,
+                Color = Colors.Black
+            },
+            Child = menuGrid
+        };
+
+        var root = new Grid { Width = snapW, Height = snapH };
+        root.Children.Add(new Image { Source = backdrop, Stretch = Stretch.Fill });
+        root.Children.Add(menuPopup);
+
+        root.Measure(new Size(snapW, snapH));
+        root.Arrange(new Rect(0, 0, snapW, snapH));
+        root.UpdateLayout();
+
+        var rtb = new RenderTargetBitmap(snapW, snapH, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(root);
+        rtb.Freeze();
+        return rtb;
+    }
+
+    private static BitmapSource CreateCheckerGradientBitmap(int width, int height)
+    {
+        int stride = width * 4;
+        byte[] pixels = new byte[stride * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * stride + x * 4;
+                bool darkTile = ((x / 32) + (y / 32)) % 2 == 0;
+                byte baseVal = darkTile ? (byte)235 : (byte)250;
+                pixels[i + 0] = baseVal;
+                pixels[i + 1] = baseVal;
+                pixels[i + 2] = baseVal;
+                pixels[i + 3] = 255;
+            }
+        }
+        var bmp = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private static BitmapSource CreateSolidBitmap(int width, int height, Color color)
+    {
+        int stride = width * 4;
+        byte[] pixels = new byte[stride * height];
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i + 0] = color.B;
+            pixels[i + 1] = color.G;
+            pixels[i + 2] = color.R;
+            pixels[i + 3] = 255;
+        }
+        var bmp = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private static byte[] ReadPixel(BitmapSource bitmap, int x, int y)
+    {
+        byte[] pixel = new byte[4];
+        bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+        return pixel;
+    }
+
+    private static readonly BlockingCollection<(Action Work, TaskCompletionSource Done)> StaQueue = new();
+    private static readonly Thread PersistentStaThread = StartPersistentStaThread();
+
+    private static Thread StartPersistentStaThread()
+    {
+        var thread = new Thread(() =>
+        {
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+
+            foreach (var (work, done) in StaQueue.GetConsumingEnumerable())
+            {
+                try
+                {
+                    work();
+                    done.SetResult();
+                }
+                catch (Exception ex)
+                {
+                    done.SetException(ex);
+                }
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "WpfTestStaThread"
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return thread;
+    }
+
+    private static void RunInSta(Action action)
+    {
+        _ = PersistentStaThread;
+        var done = new TaskCompletionSource();
+        StaQueue.Add((action, done));
+        done.Task.GetAwaiter().GetResult();
+    }
+}

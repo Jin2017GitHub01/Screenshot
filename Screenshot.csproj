@@ -26,11 +26,12 @@
 
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
+    <InternalsVisibleTo Include="Screenshot.Tests" />
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- Store packaging output and scripts (see Packaging/Build-Msix.ps1) are not part of the app. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist/**;Packaging/**</DefaultItemExcludes>
+    <!-- Store packaging output, scripts, and test project are not part of the app assembly. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist/**;Packaging/**;Screenshot.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
 </Project>
