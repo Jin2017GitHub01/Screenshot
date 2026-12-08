@@ -59,6 +59,18 @@
                     </StackPanel>
                 </Button>
 
+                <Button x:Name="SavedItemsButton" Style="{StaticResource BaseButton}" Padding="13,11" Margin="10,0,0,0"
+                        Click="SavedItemsButton_Click" ToolTip="Show saved screenshots, videos, and audio files">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <Border x:Name="SavedCountBadge" Background="{StaticResource AccentBrush}" CornerRadius="8"
+                                Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock x:Name="SavedCountText" FontSize="11" FontWeight="Bold" Foreground="White" Text="0"/>
+                        </Border>
+                    </StackPanel>
+                </Button>
+
                 <Button x:Name="SettingButton" Style="{StaticResource BaseButton}" Padding="13,11" Margin="10,0,0,0"
                         Click="SettingButton_Click" ToolTip="Setting">
                     <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15"
@@ -67,15 +79,21 @@
             </StackPanel>
         </Grid>
 
-        <!-- Preview card -->
+        <!-- Preview card + collapsible Saved Items drawer -->
         <Border Grid.Row="1" Margin="0,18" CornerRadius="16" BorderThickness="1"
-                BorderBrush="{StaticResource StrokeBrush}" Background="{StaticResource CheckerBrush}">
-            <Grid x:Name="PreviewViewport" ClipToBounds="True" Background="Transparent"
-                  PreviewMouseWheel="PreviewViewport_PreviewMouseWheel"
-                  MouseDown="PreviewViewport_MouseDown"
-                  MouseMove="PreviewViewport_MouseMove"
-                  MouseUp="PreviewViewport_MouseUp"
-                  LostMouseCapture="PreviewViewport_LostMouseCapture">
+                BorderBrush="{StaticResource StrokeBrush}" Background="{StaticResource CheckerBrush}" ClipToBounds="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid x:Name="PreviewViewport" Grid.Column="0" ClipToBounds="True" Background="Transparent"
+                      PreviewMouseWheel="PreviewViewport_PreviewMouseWheel"
+                      MouseDown="PreviewViewport_MouseDown"
+                      MouseMove="PreviewViewport_MouseMove"
+                      MouseUp="PreviewViewport_MouseUp"
+                      LostMouseCapture="PreviewViewport_LostMouseCapture">
                 <!-- Empty state -->
                 <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Border Width="84" Height="84" CornerRadius="24" HorizontalAlignment="Center"
@@ -210,6 +228,51 @@
                         <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" Foreground="{StaticResource SuccessBrush}"/>
                         <TextBlock x:Name="ToastText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
+                </Border>
+                </Grid>
+
+                <!-- Saved Items side panel -->
+                <Border x:Name="SavedItemsPanel" Grid.Column="1" Width="310" Visibility="Collapsed"
+                        Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}"
+                        BorderThickness="1,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Drawer header -->
+                        <Border Padding="14,12" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                               Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="SavedItemsTitleText" Text="Saved Items" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="ClearSavedItemsButton" Style="{StaticResource IconButton}"
+                                            FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" Padding="8,4"
+                                            Foreground="{StaticResource MutedBrush}" Content="Clear"
+                                            Click="ClearSavedItemsButton_Click"/>
+                                    <Button x:Name="CloseSavedItemsButton" Style="{StaticResource IconButton}"
+                                            Content="&#xE711;" Padding="7,4" Margin="2,0,0,0"
+                                            Click="CloseSavedItemsButton_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Drawer body -->
+                        <TextBlock x:Name="SavedItemsEmptyText" Grid.Row="1" Margin="20,28"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12.5"
+                                   TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Top"
+                                   Text="No saved files yet.&#x0A;Screenshots, videos, and audio you save will appear here so you can open their folder anytime."/>
+
+                        <ScrollViewer x:Name="SavedItemsScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Padding="10,10,10,12" Visibility="Collapsed">
+                            <StackPanel x:Name="SavedItemsList"/>
+                        </ScrollViewer>
+                    </Grid>
                 </Border>
             </Grid>
         </Border>

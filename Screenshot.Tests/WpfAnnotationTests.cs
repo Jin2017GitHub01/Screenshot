@@ -114,6 +114,46 @@ public sealed class WpfAnnotationTests
     }
 
     [Fact]
+    public void SavedItemsPanel_DisplaysSavedScreenshotVideoAndAudio_AndSavesSnapshot()
+    {
+        RunInSta(() =>
+        {
+            string tempJson = Path.Combine(Path.GetTempPath(), $"CaptureEverything_UiSaved_{Guid.NewGuid():N}.json");
+            var window = new MainWindow();
+            try
+            {
+                window.UseSavedItemsStore(new SavedItemsStore(tempJson));
+                Assert.Equal(Visibility.Collapsed, window.SavedItemsPanel.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.SavedCountBadge.Visibility);
+
+                window.RecordSavedItem(@"C:\Users\Demo\Pictures\Screenshots\Screenshot_20261207_204101.png",
+                    SavedItemKind.Screenshot, "1280 × 720 px");
+                window.RecordSavedItem(@"C:\Users\Demo\Videos\Captures\Video_20261207_204130.mp4",
+                    SavedItemKind.Video, "1920 × 1080 px  •  0:24");
+                window.RecordSavedItem(@"C:\Users\Demo\Music\Recordings\Recording_20261207_204200.mp3",
+                    SavedItemKind.Audio, "1:05");
+
+                Assert.Equal(Visibility.Visible, window.SavedItemsPanel.Visibility);
+                Assert.Equal(Visibility.Visible, window.SavedCountBadge.Visibility);
+                Assert.Equal("3", window.SavedCountText.Text);
+                Assert.Equal(3, window.SavedItemsList.Children.Count);
+
+                var snap = RenderWindowContentToBitmap(window, 980, 620);
+                ScreenCaptureTests.SavePng(snap, "00_saved_items_panel.png");
+                Assert.True(File.Exists(Path.Combine(ScreenCaptureTests.ScreenshotsDir, "00_saved_items_panel.png")));
+
+                window.SetSavedItemsPanelOpen(false);
+                Assert.Equal(Visibility.Collapsed, window.SavedItemsPanel.Visibility);
+            }
+            finally
+            {
+                window.DisposeRecorder();
+                AudioRecorder.DeleteFileBestEffort(tempJson);
+            }
+        });
+    }
+
+    [Fact]
     public void Eraser_ErasesTouchedAnnotationsAndSupportsUndo()
     {
         RunInSta(() =>
@@ -335,6 +375,7 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(L10n.ToolCrop, window.CropToolLabel.Text);
                 Assert.Equal(L10n.Copy, window.CopyLabel.Text);
                 Assert.Equal(L10n.SaveAs, window.SaveLabel.Text);
+                Assert.Equal(L10n.SavedItemsTitle, window.SavedItemsTitleText.Text);
 
                 // 2. Capture screenshot of MainWindow in Empty state for this language
                 string emptyFile = Path.Combine(code, "1_main_empty.png");
@@ -444,6 +485,7 @@ public sealed class WpfAnnotationTests
                 Background = (Brush)Application.Current.FindResource("BgBrush"),
                 Child = element
             };
+            System.Windows.Documents.TextElement.SetForeground(host, (Brush)Application.Current.FindResource("TextBrush"));
             host.Measure(new Size(width, height));
             host.Arrange(new Rect(0, 0, width, height));
             host.UpdateLayout();

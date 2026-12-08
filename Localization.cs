@@ -1240,6 +1240,119 @@ internal static class L10n
         de: "Systemaudio-Pegel",
         pt: "Nível de áudio do sistema");
 
+    // --- Saved items panel ---
+    public static string SavedItemsTitle => Get(
+        en: "Saved Items",
+        ko: "저장된 항목",
+        ja: "保存した項目",
+        zhHans: "已保存项目",
+        zhHant: "已儲存項目",
+        hi: "सहेजे गए आइटम",
+        ur: "محفوظ کردہ آئٹمز",
+        ru: "Сохранённые файлы",
+        es: "Archivos guardados",
+        fr: "Fichiers enregistrés",
+        de: "Gespeicherte Dateien",
+        pt: "Itens salvos");
+
+    public static string SavedItemsButtonTip => Get(
+        en: "Show saved screenshots, videos, and audio files",
+        ko: "저장된 스크린샷, 비디오 및 오디오 목록 보기",
+        ja: "保存したスクリーンショット・動画・音声の一覧を表示",
+        zhHans: "查看已保存的截图、视频和音频列表",
+        zhHant: "檢視已儲存的截圖、影片與音訊清單",
+        hi: "सहेजे गए स्क्रीनशॉट, वीडियो और ऑडियो फ़ाइलें देखें",
+        ur: "محفوظ اسکرین شاٹس، ویڈیوز اور آڈیو فائلیں دیکھیں",
+        ru: "Показать список сохранённых снимков, видео и аудио",
+        es: "Mostrar capturas, vídeos y audios guardados",
+        fr: "Afficher les captures, vidéos et fichiers audio enregistrés",
+        de: "Gespeicherte Screenshots, Videos und Audiodateien anzeigen",
+        pt: "Mostrar capturas, vídeos e áudios salvos");
+
+    public static string SavedItemsEmpty => Get(
+        en: "No saved files yet.\nScreenshots, videos, and audio you save will appear here so you can open their folder anytime.",
+        ko: "아직 저장된 파일이 없습니다.\n스크린샷, 비디오, 오디오를 저장하면 여기에 표시되어 바로 폴더를 열 수 있습니다.",
+        ja: "保存されたファイルはまだありません。\n保存した画像・動画・音声がここに表示され、すぐにフォルダを開けます。",
+        zhHans: "暂无已保存文件。\n保存的截图、视频和音频会显示在这里，方便随时打开所在文件夹。",
+        zhHant: "尚無已儲存的檔案。\n儲存的截圖、影片與音訊會顯示在此，方便隨時開啟資料夾。",
+        hi: "अभी तक कोई सहेजी गई फ़ाइल नहीं है।\nसहेजे गए स्क्रीनशॉट, वीडियो और ऑडियो यहाँ दिखेंगे।",
+        ur: "ابھی تک کوئی محفوظ فائل نہیں ہے۔\nآپ جو اسکرین شاٹس، ویڈیوز اور آڈیو محفوظ کریں گے وہ یہاں نظر آئیں گے۔",
+        ru: "Сохранённых файлов пока нет.\nСкриншоты, видео и аудио появятся здесь для быстрого открытия папки.",
+        es: "Aún no hay archivos guardados.\nLas capturas, vídeos y audios guardados aparecerán aquí.",
+        fr: "Aucun fichier enregistré.\nLes captures, vidéos et fichiers audio apparaîtront ici.",
+        de: "Noch keine gespeicherten Dateien.\nGespeicherte Screenshots, Videos und Audios erscheinen hier.",
+        pt: "Nenhum arquivo salvo ainda.\nCapturas, vídeos e áudios salvos aparecerão aqui.");
+
+    public static string SavedItemsOpenFolderTip => Get(
+        en: "Open folder location",
+        ko: "저장된 폴더 열기",
+        ja: "保存先フォルダを開く",
+        zhHans: "打开所在文件夹",
+        zhHant: "開啟所在資料夾",
+        hi: "फ़ोल्डर खोलें",
+        ur: "فولڈر کھولیں",
+        ru: "Открыть папку с файлом",
+        es: "Abrir ubicación de carpeta",
+        fr: "Ouvrir le dossier",
+        de: "Speicherort öffnen",
+        pt: "Abrir pasta do arquivo");
+
+    public static string SavedItemsOpenFileTip => Get(
+        en: "Open file",
+        ko: "파일 열기",
+        ja: "ファイルを開く",
+        zhHans: "打开文件",
+        zhHant: "開啟檔案",
+        hi: "फ़ाइल खोलें",
+        ur: "فائل کھولیں",
+        ru: "Открыть файл",
+        es: "Abrir archivo",
+        fr: "Ouvrir le fichier",
+        de: "Datei öffnen",
+        pt: "Abrir arquivo");
+
+    public static string SavedItemsRemoveTip => Get(
+        en: "Remove from list",
+        ko: "목록에서 제거",
+        ja: "リストから削除",
+        zhHans: "从列表中移除",
+        zhHant: "從清單中移除",
+        hi: "सूची से हटाएँ",
+        ur: "فہرست سے ہٹائیں",
+        ru: "Убрать из списка",
+        es: "Quitar de la lista",
+        fr: "Retirer de la liste",
+        de: "Aus Liste entfernen",
+        pt: "Remover da lista");
+
+    public static string SavedItemsClear => Get(
+        en: "Clear",
+        ko: "비우기",
+        ja: "クリア",
+        zhHans: "清空",
+        zhHant: "清除",
+        hi: "साफ़ करें",
+        ur: "صاف کریں",
+        ru: "Очистить",
+        es: "Limpiar",
+        fr: "Vider",
+        de: "Leeren",
+        pt: "Limpar");
+
+    public static string SavedItemsFileMissing => Get(
+        en: "File was moved or deleted",
+        ko: "파일이 이동되었거나 삭제되었습니다",
+        ja: "ファイルが移動または削除されました",
+        zhHans: "文件已被移动或删除",
+        zhHant: "檔案已被移動或刪除",
+        hi: "फ़ाइल हटा दी गई या स्थानांतरित हो गई है",
+        ur: "فائل منتقل یا حذف کر دی گئی ہے",
+        ru: "Файл был перемещён или удалён",
+        es: "El archivo se movió o eliminó",
+        fr: "Le fichier a été déplacé ou supprimé",
+        de: "Datei wurde verschoben oder gelöscht",
+        pt: "O arquivo foi movido ou excluído");
+
     // --- Settings window ---
     public static string SettingsTitle => Get(
         en: "Setting",
