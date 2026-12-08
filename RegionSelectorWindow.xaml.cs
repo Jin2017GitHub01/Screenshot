@@ -33,6 +33,7 @@ public partial class RegionSelectorWindow : Window
         _bounds = virtualBounds;
         _forVideo = forVideo;
 
+        HintHost.FlowDirection = L10n.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         if (forVideo)
         {
             HintIcon.Text = "\uE714";

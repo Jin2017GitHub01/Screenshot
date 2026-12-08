@@ -66,6 +66,7 @@ public partial class MainWindow : Window
 
     private void ApplyLanguage()
     {
+        FlowDirection = L10n.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         SubtitleText.Text = L10n.AppSubtitle;
         CaptureLabel.Text = L10n.NewCapture;
         CaptureButton.ToolTip = L10n.NewCaptureTip;
@@ -653,7 +654,7 @@ public partial class MainWindow : Window
             }
         }
 
-        MessageBox.Show("Could not access the clipboard. Please try again.", "Capture Everything",
+        MessageBox.Show(L10n.ClipboardError, "Capture Everything",
             MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
@@ -671,7 +672,7 @@ public partial class MainWindow : Window
 
         var dialog = new SaveFileDialog
         {
-            Title = "Save screenshot",
+            Title = L10n.SaveScreenshotTitle,
             InitialDirectory = folder,
             FileName = $"Screenshot_{DateTime.Now:yyyyMMdd_HHmmss}",
             DefaultExt = ".png",
@@ -2340,7 +2341,7 @@ public partial class MainWindow : Window
     {
         string? target = PromptSaveRecordingPath(
             Environment.SpecialFolder.MyMusic, "Recordings",
-            $"Save audio recording ({FormatDuration(duration)})",
+            L10n.SaveAudioTitle(FormatDuration(duration)),
             "Recording", ".mp3", "MP3 audio (*.mp3)|*.mp3",
             L10n.DiscardAudioQuestion, L10n.ToastAudioDiscarded);
         if (target is null) return;
@@ -2446,7 +2447,7 @@ public partial class MainWindow : Window
     {
         string? target = PromptSaveRecordingPath(
             Environment.SpecialFolder.MyVideos, "Captures",
-            $"Save video recording ({FormatDuration(duration)})",
+            L10n.SaveVideoTitle(FormatDuration(duration)),
             "Video", ".mp4", "MP4 video (*.mp4)|*.mp4",
             L10n.DiscardVideoQuestion, L10n.ToastVideoDiscarded);
         if (target is null) return;

@@ -80,6 +80,7 @@ public partial class SettingsWindow : Window
 
     private void ApplyLanguage()
     {
+        FlowDirection = L10n.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Title = L10n.SettingsTitle;
         HeaderTitle.Text = L10n.SettingsTitle;
         ShortcutHeaderText.Text = L10n.SettingsShortcutHeader;

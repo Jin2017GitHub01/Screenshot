@@ -49,6 +49,7 @@ public partial class RecordingOverlayWindow : Window
 
     private void ApplyLanguage()
     {
+        PillBorder.FlowDirection = L10n.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         PillBorder.ToolTip = L10n.OverlayDragTip;
         LevelMeter.ToolTip = L10n.OverlayAudioMeterTip;
         StopButton.ToolTip = L10n.StopVideoTip;

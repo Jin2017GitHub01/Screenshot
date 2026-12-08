@@ -5,7 +5,7 @@
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="Manual" Left="0" Top="0" Width="200" Height="200"
         Background="Black" Cursor="Cross" UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic, Yu Gothic UI, Microsoft YaHei UI, Nirmala UI">
     <Grid x:Name="Root">
         <!-- Frozen snapshot of the desktop -->
         <Image x:Name="ScreenImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>

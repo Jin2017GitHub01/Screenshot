@@ -48,6 +48,7 @@ internal static class L10n
     ];
 
     public static AppLanguage Current { get; private set; } = LoadInitialLanguage();
+    public static bool IsRightToLeft => Current == AppLanguage.Urdu;
     public static bool UsePrintScreenKey { get; private set; } = LoadInitialPrintScreenKey();
 
     public static event EventHandler? LanguageChanged;
@@ -1352,6 +1353,77 @@ internal static class L10n
         fr: "Le fichier a été déplacé ou supprimé",
         de: "Datei wurde verschoben oder gelöscht",
         pt: "O arquivo foi movido ou excluído");
+
+    // --- System dialogs ---
+    public static string AlreadyRunningMessage => Get(
+        en: "Capture Everything is already running.\nLook for its icon in the system tray.",
+        ko: "Capture Everything이 이미 실행 중입니다.\n시스템 트레이에서 아이콘을 확인하세요.",
+        ja: "Capture Everything はすでに実行中です。\nシステムトレイのアイコンを確認してください。",
+        zhHans: "Capture Everything 已在运行。\n请在系统托盘中查看其图标。",
+        zhHant: "Capture Everything 已在執行中。\n請在系統匣中查看圖示。",
+        hi: "Capture Everything पहले से चल रहा है।\nसिस्टम ट्रे में इसका आइकन देखें।",
+        ur: "Capture Everything پہلے سے چل رہا ہے۔\nسسٹم ٹرے میں اس کا آئیکن دیکھیں۔",
+        ru: "Capture Everything уже запущен.\nНайдите его значок в системном трее.",
+        es: "Capture Everything ya está en ejecución.\nBusca su icono en la bandeja del sistema.",
+        fr: "Capture Everything est déjà en cours d’exécution.\nRecherchez son icône dans la barre d’état système.",
+        de: "Capture Everything wird bereits ausgeführt.\nSuchen Sie das Symbol im System-Tray.",
+        pt: "O Capture Everything já está em execução.\nProcure o ícone na bandeja do sistema.");
+
+    public static string ClipboardError => Get(
+        en: "Could not access the clipboard. Please try again.",
+        ko: "클립보드에 접근할 수 없습니다. 다시 시도해 주세요.",
+        ja: "クリップボードにアクセスできませんでした。もう一度お試しください。",
+        zhHans: "无法访问剪贴板，请重试。",
+        zhHant: "無法存取剪貼簿，請再試一次。",
+        hi: "क्लिपबोर्ड एक्सेस नहीं हो सका। कृपया पुनः प्रयास करें।",
+        ur: "کلپ بورڈ تک رسائی نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔",
+        ru: "Не удалось получить доступ к буферу обмена. Попробуйте снова.",
+        es: "No se pudo acceder al portapapeles. Inténtalo de nuevo.",
+        fr: "Impossible d’accéder au presse-papiers. Veuillez réessayer.",
+        de: "Zugriff auf die Zwischenablage fehlgeschlagen. Bitte erneut versuchen.",
+        pt: "Não foi possível acessar a área de transferência. Tente novamente.");
+
+    public static string SaveScreenshotTitle => Get(
+        en: "Save screenshot",
+        ko: "스크린샷 저장",
+        ja: "スクリーンショットを保存",
+        zhHans: "保存截图",
+        zhHant: "儲存截圖",
+        hi: "स्क्रीनशॉट सहेजें",
+        ur: "اسکرین شاٹ محفوظ کریں",
+        ru: "Сохранить скриншот",
+        es: "Guardar captura de pantalla",
+        fr: "Enregistrer la capture d’écran",
+        de: "Screenshot speichern",
+        pt: "Salvar captura de tela");
+
+    public static string SaveAudioTitle(string duration) => Get(
+        en: $"Save audio recording ({duration})",
+        ko: $"오디오 녹음 저장 ({duration})",
+        ja: $"音声録音を保存 ({duration})",
+        zhHans: $"保存音频录制 ({duration})",
+        zhHant: $"儲存音訊錄製 ({duration})",
+        hi: $"ऑडियो रिकॉर्डिंग सहेजें ({duration})",
+        ur: $"آڈیو ریکارڈنگ محفوظ کریں ({duration})",
+        ru: $"Сохранить аудиозапись ({duration})",
+        es: $"Guardar grabación de audio ({duration})",
+        fr: $"Enregistrer l’audio ({duration})",
+        de: $"Audioaufnahme speichern ({duration})",
+        pt: $"Salvar gravação de áudio ({duration})");
+
+    public static string SaveVideoTitle(string duration) => Get(
+        en: $"Save video recording ({duration})",
+        ko: $"비디오 녹화 저장 ({duration})",
+        ja: $"動画録画を保存 ({duration})",
+        zhHans: $"保存视频录制 ({duration})",
+        zhHant: $"儲存影片錄製 ({duration})",
+        hi: $"वीडियो रिकॉर्डिंग सहेजें ({duration})",
+        ur: $"ویڈیو ریکارڈنگ محفوظ کریں ({duration})",
+        ru: $"Сохранить видеозапись ({duration})",
+        es: $"Guardar grabación de vídeo ({duration})",
+        fr: $"Enregistrer la vidéo ({duration})",
+        de: $"Videoaufnahme speichern ({duration})",
+        pt: $"Salvar gravação de vídeo ({duration})");
 
     // --- Settings window ---
     public static string SettingsTitle => Get(

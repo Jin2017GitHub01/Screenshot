@@ -360,7 +360,10 @@ public sealed class WpfAnnotationTests
             {
                 L10n.SetLanguage(targetLang);
 
-                // 1. Verify MainWindow localized labels match L10n for this language
+                // 1. Verify MainWindow localized labels and RTL flow direction match L10n for this language
+                var expectedFlow = L10n.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+                Assert.Equal(expectedFlow, window.FlowDirection);
+                Assert.Equal(FlowDirection.LeftToRight, window.PreviewHost.FlowDirection);
                 Assert.Equal(L10n.AppSubtitle, window.SubtitleText.Text);
                 Assert.Equal(L10n.NewCapture, window.CaptureLabel.Text);
                 Assert.Equal(L10n.RecordAudio, window.RecordLabel.Text);
@@ -482,6 +485,7 @@ public sealed class WpfAnnotationTests
             {
                 Width = width,
                 Height = height,
+                FlowDirection = window.FlowDirection,
                 Background = (Brush)Application.Current.FindResource("BgBrush"),
                 Child = element
             };
@@ -661,7 +665,7 @@ public sealed class WpfAnnotationTests
         return thread;
     }
 
-    private static void RunInSta(Action action)
+    internal static void RunInSta(Action action)
     {
         _ = PersistentStaThread;
         var done = new TaskCompletionSource();

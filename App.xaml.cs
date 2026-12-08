@@ -23,7 +23,7 @@ public partial class App : Application
         {
             _singleInstance.Dispose();
             _singleInstance = null;
-            MessageBox.Show("Capture Everything is already running.\nLook for its icon in the system tray.", "Capture Everything",
+            MessageBox.Show(L10n.AlreadyRunningMessage, "Capture Everything",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
