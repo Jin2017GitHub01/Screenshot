@@ -231,7 +231,7 @@ internal static class NativeMethods
         if (hwnd == IntPtr.Zero) return;
         int dark = 1;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
-        int captionColor = 0x001A1312; // COLORREF (0x00BBGGRR) for #12131A
+        int captionColor = 0x0017110F; // COLORREF (0x00BBGGRR) for #0F1117
         DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref captionColor, sizeof(int));
     }
 }

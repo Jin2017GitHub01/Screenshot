@@ -29,7 +29,7 @@ public partial class SettingsWindow : Window
     private void BuildLanguageButtons()
     {
         var iconFont = (FontFamily)FindResource("IconFont");
-        var buttonStyle = (Style)FindResource("BaseButton");
+        var buttonStyle = (Style)FindResource("GhostButton");
 
         foreach (var (lang, _, nativeName) in L10n.SupportedLanguages)
         {
@@ -37,17 +37,17 @@ public partial class SettingsWindow : Window
             {
                 Text = "\uE73E",
                 FontFamily = iconFont,
-                FontSize = 11,
+                FontSize = 10,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 5, 0),
                 Visibility = Visibility.Collapsed
             };
 
             var label = new TextBlock
             {
                 Text = nativeName,
-                FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
+                FontSize = 12.5,
+                FontWeight = FontWeights.Medium,
                 VerticalAlignment = VerticalAlignment.Center
             };
 
@@ -62,8 +62,8 @@ public partial class SettingsWindow : Window
             var btn = new Button
             {
                 Style = buttonStyle,
-                Padding = new Thickness(10, 10, 10, 10),
-                Margin = new Thickness(4),
+                Padding = new Thickness(8, 8, 8, 8),
+                Margin = new Thickness(3),
                 Content = panel
             };
 
@@ -103,16 +103,13 @@ public partial class SettingsWindow : Window
         bool enabled = L10n.UsePrintScreenKey;
         if (enabled)
         {
-            var accent = (Brush)FindResource("AccentBrush");
-            PrintScreenCheckBox.Background = accent;
-            PrintScreenCheckBox.BorderBrush = accent;
-            PrintScreenCheckIcon.Visibility = Visibility.Visible;
+            PrintScreenCheckBox.Background = (Brush)FindResource("AccentSolidBrush");
+            PrintScreenCheckIcon.HorizontalAlignment = HorizontalAlignment.Right;
         }
         else
         {
-            PrintScreenCheckBox.Background = Brushes.Transparent;
-            PrintScreenCheckBox.BorderBrush = (Brush)FindResource("StrokeBrush");
-            PrintScreenCheckIcon.Visibility = Visibility.Collapsed;
+            PrintScreenCheckBox.Background = (Brush)FindResource("StrokeBrush");
+            PrintScreenCheckIcon.HorizontalAlignment = HorizontalAlignment.Left;
         }
     }
 
@@ -132,15 +129,13 @@ public partial class SettingsWindow : Window
     {
         if (selected)
         {
-            button.Background = (Brush)FindResource("AccentBrush");
-            button.BorderBrush = button.Background;
+            button.Background = (Brush)FindResource("AccentSolidBrush");
             button.Foreground = Brushes.White;
             checkIcon.Visibility = Visibility.Visible;
         }
         else
         {
-            button.ClearValue(BackgroundProperty);
-            button.ClearValue(BorderBrushProperty);
+            button.Background = (Brush)FindResource("SurfaceHiBrush");
             button.ClearValue(ForegroundProperty);
             checkIcon.Visibility = Visibility.Collapsed;
         }

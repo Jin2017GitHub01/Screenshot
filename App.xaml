@@ -4,41 +4,44 @@
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
 
-        <!-- Palette -->
-        <SolidColorBrush x:Key="BgBrush" Color="#12131A"/>
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1C26"/>
-        <SolidColorBrush x:Key="SurfaceHiBrush" Color="#242735"/>
-        <SolidColorBrush x:Key="StrokeBrush" Color="#2E3245"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#ECEDF3"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#8B8FA7"/>
+        <!-- Minimalist Dark Palette -->
+        <SolidColorBrush x:Key="BgBrush" Color="#0F1117"/>
+        <SolidColorBrush x:Key="CanvasBrush" Color="#141720"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#171A24"/>
+        <SolidColorBrush x:Key="SurfaceHiBrush" Color="#1F2330"/>
+        <SolidColorBrush x:Key="StrokeBrush" Color="#262B3B"/>
+        <SolidColorBrush x:Key="StrokeSubtleBrush" Color="#1E2230"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#F2F4F8"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#8A90A6"/>
         <SolidColorBrush x:Key="SuccessBrush" Color="#34D399"/>
-        <SolidColorBrush x:Key="RecordBrush" Color="#EF4444"/>
+        <SolidColorBrush x:Key="RecordBrush" Color="#E5484D"/>
+        <SolidColorBrush x:Key="AccentSolidBrush" Color="#6E63F6"/>
         <LinearGradientBrush x:Key="AccentBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#8B5CF6" Offset="0"/>
-            <GradientStop Color="#06B6D4" Offset="1"/>
+            <GradientStop Color="#7C6CF6" Offset="0"/>
+            <GradientStop Color="#4F8FF7" Offset="1"/>
         </LinearGradientBrush>
 
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-        <!-- Subtle checkerboard for the preview canvas -->
-        <DrawingBrush x:Key="CheckerBrush" TileMode="Tile" Viewport="0,0,28,28" ViewportUnits="Absolute">
+        <!-- Ultra-subtle grid dot / checker pattern (used only behind transparent captures) -->
+        <DrawingBrush x:Key="CheckerBrush" TileMode="Tile" Viewport="0,0,20,20" ViewportUnits="Absolute">
             <DrawingBrush.Drawing>
                 <DrawingGroup>
-                    <GeometryDrawing Brush="#181A23" Geometry="M0,0 H2 V2 H0Z"/>
-                    <GeometryDrawing Brush="#1C1E29" Geometry="M0,0 H1 V1 H0Z M1,1 H2 V2 H1Z"/>
+                    <GeometryDrawing Brush="#151822" Geometry="M0,0 H2 V2 H0Z"/>
+                    <GeometryDrawing Brush="#191D29" Geometry="M0,0 H1 V1 H0Z M1,1 H2 V2 H1Z"/>
                 </DrawingGroup>
             </DrawingBrush.Drawing>
         </DrawingBrush>
 
-        <!-- Buttons -->
+        <!-- Secondary / Surface Button -->
         <Style x:Key="BaseButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Background" Value="{StaticResource SurfaceHiBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="Padding" Value="14,8"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -48,13 +51,14 @@
                             <Grid.RenderTransform>
                                 <ScaleTransform/>
                             </Grid.RenderTransform>
-                            <Border CornerRadius="10"
+                            <Border CornerRadius="9"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"/>
-                            <Border x:Name="Hover" CornerRadius="10" Background="White" Opacity="0"/>
+                            <Border x:Name="Hover" CornerRadius="9" Background="White" Opacity="0"/>
                             <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -62,7 +66,7 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
-                                                             To="0.09" Duration="0:0:0.15"/>
+                                                             To="0.07" Duration="0:0:0.14"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -70,7 +74,7 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
-                                                             To="0" Duration="0:0:0.2"/>
+                                                             To="0" Duration="0:0:0.18"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -80,9 +84,9 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                             To="0.96" Duration="0:0:0.08"/>
+                                                             To="0.97" Duration="0:0:0.07"/>
                                             <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             To="0.96" Duration="0:0:0.08"/>
+                                                             To="0.97" Duration="0:0:0.07"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -90,15 +94,15 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                             To="1" Duration="0:0:0.15"/>
+                                                             To="1" Duration="0:0:0.14"/>
                                             <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             To="1" Duration="0:0:0.15"/>
+                                                             To="1" Duration="0:0:0.14"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Opacity" Value="0.38"/>
                                 <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -107,28 +111,43 @@
             </Setter>
         </Style>
 
+        <!-- Calm Primary CTA Button -->
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{StaticResource AccentSolidBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Padding" Value="20,11"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
-        <!-- Compact icon-only button for the annotation toolbar -->
-        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <!-- Minimal Ghost Button (transparent until hovered) -->
+        <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="Padding" Value="11,8"/>
+        </Style>
+
+        <!-- Minimal Tool Pill Button inside the floating annotation bar -->
+        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+
+        <!-- Compact icon-only button -->
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Padding" Value="8,7"/>
             <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="Focusable" Value="False"/>
         </Style>
 
         <!-- Round color swatch; BorderBrush draws the "selected" ring -->
         <Style x:Key="SwatchButton" TargetType="Button">
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
             <Setter Property="Margin" Value="2,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
@@ -137,13 +156,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid Background="Transparent">
-                            <Ellipse Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2"/>
-                            <Ellipse x:Name="Dot" Margin="4" Fill="{TemplateBinding Background}"
-                                     Stroke="#50FFFFFF" StrokeThickness="1"/>
+                            <Ellipse Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.75"/>
+                            <Ellipse x:Name="Dot" Margin="3.5" Fill="{TemplateBinding Background}"
+                                     Stroke="#40FFFFFF" StrokeThickness="0.8"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Dot" Property="Margin" Value="3"/>
+                                <Setter TargetName="Dot" Property="Margin" Value="2.5"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -153,9 +172,9 @@
 
         <Style x:Key="IconText" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
         </Style>
 
     </Application.Resources>

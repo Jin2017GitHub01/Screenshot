@@ -313,14 +313,16 @@ public partial class MainWindow : Window
             var card = new Border
             {
                 Background = surfaceHi,
-                BorderBrush = stroke,
+                BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(9, 8, 6, 8),
-                Margin = new Thickness(0, 0, 0, 8),
+                Margin = new Thickness(0, 0, 0, 6),
                 Cursor = Cursors.Hand,
                 Child = row
             };
+            card.MouseEnter += (_, _) => card.BorderBrush = stroke;
+            card.MouseLeave += (_, _) => card.BorderBrush = Brushes.Transparent;
             card.MouseLeftButtonDown += (_, e) =>
             {
                 if (e.ClickCount >= 2)
@@ -442,6 +444,7 @@ public partial class MainWindow : Window
         EmptyState.Visibility = Visibility.Collapsed;
         PreviewHost.Visibility = Visibility.Visible;
         AnnotateBar.Visibility = Visibility.Visible;
+        ZoomBar.Visibility = Visibility.Visible;
         CopyButton.IsEnabled = SaveButton.IsEnabled = true;
         InfoText.Text = $"{image.PixelWidth} × {image.PixelHeight} px  •  {DateTime.Now:HH:mm:ss}";
 
@@ -896,7 +899,7 @@ public partial class MainWindow : Window
     {
         if (active)
         {
-            button.Background = (Brush)FindResource("AccentBrush");
+            button.Background = (Brush)FindResource("AccentSolidBrush");
             button.Foreground = Brushes.White;
         }
         else

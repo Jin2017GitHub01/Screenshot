@@ -5,7 +5,7 @@
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic, Yu Gothic UI, Microsoft YaHei UI, Nirmala UI" UseLayoutRounding="True">
-    <Grid Margin="22,18,22,20">
+    <Grid Margin="22,18,22,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -14,84 +14,86 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
+        <!-- Minimal Header -->
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource AccentBrush}">
-                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="White"
+            <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource AccentBrush}">
+                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="White"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
-            <TextBlock x:Name="HeaderTitle" Text="Setting" FontSize="18" FontWeight="Bold"
-                       Margin="12,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HeaderTitle" Text="Setting" FontSize="16.5" FontWeight="SemiBold"
+                       Margin="11,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <!-- Shortcut card -->
-        <Border Grid.Row="1" Margin="0,18,0,0" CornerRadius="14" Padding="16,14"
-                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+        <!-- Shortcut Row -->
+        <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="12" Padding="15,13"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeSubtleBrush}" BorderThickness="1">
             <StackPanel>
-                <TextBlock x:Name="ShortcutHeaderText" Text="Shortcut" FontSize="14" FontWeight="SemiBold"/>
-                <Button x:Name="PrintScreenToggleButton" Style="{StaticResource BaseButton}"
-                        Padding="12,10" Margin="0,10,0,8" HorizontalContentAlignment="Stretch"
+                <TextBlock x:Name="ShortcutHeaderText" Text="Shortcut" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <Button x:Name="PrintScreenToggleButton" Style="{StaticResource GhostButton}"
+                        Padding="0,2" HorizontalContentAlignment="Stretch"
                         Click="PrintScreenToggleButton_Click">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="PrintScreenCheckBox" Width="18" Height="18" CornerRadius="5"
-                                BorderThickness="1.5" BorderBrush="{StaticResource StrokeBrush}"
-                                VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock x:Name="PrintScreenCheckIcon" Text="&#xE73E;"
-                                       FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="White"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <TextBlock x:Name="PrintScreenLabelText" Grid.Column="1"
+                        <TextBlock x:Name="PrintScreenLabelText"
                                    Text="Use the Print Screen key to capture screen"
-                                   FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   VerticalAlignment="Center"/>
+                                   FontSize="13.5" FontWeight="Medium" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <!-- Modern Pill Toggle Switch -->
+                        <Border x:Name="PrintScreenCheckBox" Grid.Column="1" Width="38" Height="22" CornerRadius="11"
+                                Background="{StaticResource AccentSolidBrush}" VerticalAlignment="Center" Padding="3">
+                            <Ellipse x:Name="PrintScreenCheckIcon" Width="16" Height="16" Fill="White"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Border>
                     </Grid>
                 </Button>
-                <TextBlock x:Name="PrintScreenDescText" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                           TextWrapping="Wrap"
+                <TextBlock x:Name="PrintScreenDescText" Foreground="{StaticResource MutedBrush}" FontSize="11.5"
+                           TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="17"
                            Text="When turned off, pressing Print Screen uses the default Windows Snipping Tool."/>
             </StackPanel>
         </Border>
 
-        <!-- System Tray Icon card -->
-        <Border Grid.Row="2" Margin="0,14,0,0" CornerRadius="14" Padding="16,14"
-                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+        <!-- System Tray Icon Row -->
+        <Border Grid.Row="2" Margin="0,10,0,0" CornerRadius="12" Padding="15,13"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeSubtleBrush}" BorderThickness="1">
             <StackPanel>
-                <TextBlock x:Name="TrayHeaderText" Text="System Tray Icon" FontSize="14" FontWeight="SemiBold"/>
-                <TextBlock x:Name="TrayDescText" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                           TextWrapping="Wrap" Margin="0,4,0,10"
+                <TextBlock x:Name="TrayHeaderText" Text="System Tray Icon" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="TrayDescText" Foreground="{StaticResource MutedBrush}" FontSize="11.5"
+                           TextWrapping="Wrap" Margin="0,5,0,10" LineHeight="17"
                            Text="Drag the tray icon from the hidden icons menu (^) onto the taskbar, or enable it in Taskbar settings to keep it always visible."/>
                 <Button x:Name="OpenTaskbarSettingsButton" Style="{StaticResource BaseButton}"
-                        Padding="12,8" HorizontalAlignment="Left"
+                        Padding="12,7" HorizontalAlignment="Left"
                         Click="OpenTaskbarSettingsButton_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}" FontSize="12"
-                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                   VerticalAlignment="Center" Margin="0,0,7,0"/>
                         <TextBlock x:Name="OpenTaskbarSettingsButtonText" Text="Open Taskbar Settings"
-                                   FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                   FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
         </Border>
 
-        <!-- Language card -->
-        <Border Grid.Row="3" Margin="0,14,0,18" CornerRadius="14" Padding="16,14"
-                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
+        <!-- Language Grid (3x4 compact minimalist pills) -->
+        <Border Grid.Row="3" Margin="0,10,0,14" CornerRadius="12" Padding="15,13"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeSubtleBrush}" BorderThickness="1">
             <StackPanel>
-                <TextBlock x:Name="LangHeaderText" Text="Language" FontSize="14" FontWeight="SemiBold"/>
-                <TextBlock x:Name="LangDescText" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                           TextWrapping="Wrap" Margin="0,4,0,12"
+                <TextBlock x:Name="LangHeaderText" Text="Language" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="LangDescText" Foreground="{StaticResource MutedBrush}" FontSize="11.5"
+                           TextWrapping="Wrap" Margin="0,4,0,10"
                            Text="Choose the display language for menus, buttons, and messages."/>
 
-                <UniformGrid x:Name="LanguageGrid" Columns="2" Margin="-4"/>
+                <UniformGrid x:Name="LanguageGrid" Columns="3" Margin="-3"/>
             </StackPanel>
         </Border>
 
         <!-- Footer -->
         <Button x:Name="CloseButton" Grid.Row="4" Style="{StaticResource BaseButton}"
-                HorizontalAlignment="Right" MinWidth="92" Click="CloseButton_Click" Content="Close"/>
+                HorizontalAlignment="Right" MinWidth="84" Padding="16,7" Click="CloseButton_Click" Content="Close"/>
     </Grid>
 </Window>
