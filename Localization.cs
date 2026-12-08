@@ -536,6 +536,34 @@ internal static class L10n
         de: "Pfeil hinzufügen (A) – auf dem Bild ziehen",
         pt: "Adicionar seta (A) – arraste sobre a imagem");
 
+    public static string ToolPen => Get(
+        en: "Pen",
+        ko: "펜",
+        ja: "ペン",
+        zhHans: "画笔",
+        zhHant: "畫筆",
+        hi: "पेन",
+        ur: "قلم",
+        ru: "Перо",
+        es: "Lápiz",
+        fr: "Stylo",
+        de: "Stift",
+        pt: "Caneta");
+
+    public static string ToolPenTip => Get(
+        en: "Freehand pen (P) – drag on the image (hold Shift for a straight line)",
+        ko: "자유 그리기 펜 (P) – 이미지 위에서 드래그하세요 (Shift를 누르면 직선)",
+        ja: "フリーハンドペン (P) – 画像上をドラッグして描画 (Shiftで直線)",
+        zhHans: "自由画笔 (P) – 在图像上拖动绘制（按住 Shift 绘制直线）",
+        zhHant: "自由畫筆 (P) – 在圖片上拖曳繪製（按住 Shift 繪製直線）",
+        hi: "फ्रीहैंड पेन (P) – छवि पर ड्रैग करें (सीधी रेखा के लिए Shift दबाए रखें)",
+        ur: "فری ہینڈ قلم (P) – تصویر پر ڈریگ کریں (سیدھی لائن کے لیے Shift دبائیں)",
+        ru: "Перо (P) – рисуйте по изображению (удерживайте Shift для прямой линии)",
+        es: "Lápiz (P) – arrastra sobre la imagen (mantén Shift para línea recta)",
+        fr: "Stylo (P) – faites glisser sur l’image (Maj pour une ligne droite)",
+        de: "Stift (P) – auf dem Bild zeichnen (Umschalttaste für gerade Linie)",
+        pt: "Caneta (P) – arraste sobre a imagem (segure Shift para linha reta)");
+
     public static string ToolHighlight => Get(
         en: "Highlight",
         ko: "형광펜",
@@ -563,6 +591,62 @@ internal static class L10n
         fr: "Surligneur (H) – faites glisser sur l’image (Maj pour une ligne droite)",
         de: "Textmarker (H) – auf dem Bild ziehen (Umschalttaste für gerade Linie)",
         pt: "Marca-texto (H) – arraste sobre a imagem (segure Shift para linha reta)");
+
+    public static string ToolBlur => Get(
+        en: "Blur",
+        ko: "블러",
+        ja: "ぼかし",
+        zhHans: "模糊",
+        zhHant: "模糊",
+        hi: "ब्लर",
+        ur: "دھندلا",
+        ru: "Размытие",
+        es: "Desenfocar",
+        fr: "Flouter",
+        de: "Weichzeichnen",
+        pt: "Desfoque");
+
+    public static string ToolBlurTip => Get(
+        en: "Blur sensitive area (B) – drag a rectangle on the image",
+        ko: "블러/모자이크 (B) – 이미지에서 가릴 영역을 드래그하세요",
+        ja: "ぼかし (B) – 画像上で隠したい範囲をドラッグ",
+        zhHans: "模糊打码 (B) – 在图像上拖动选择要模糊的区域",
+        zhHant: "模糊遮罩 (B) – 在圖片上拖曳選取要模糊的區域",
+        hi: "ब्लर करें (B) – धुंधला करने के लिए छवि पर क्षेत्र ड्रैग करें",
+        ur: "دھندلا کریں (B) – چھپانے کے لیے تصویر پر حصہ ڈریگ کریں",
+        ru: "Размытие (B) – выделите область, которую нужно скрыть",
+        es: "Desenfocar (B) – arrastra un rectángulo para ocultar información",
+        fr: "Flouter (B) – tracez un rectangle sur la zone à masquer",
+        de: "Weichzeichnen (B) – ziehen Sie ein Rechteck über den Bereich",
+        pt: "Desfocar (B) – arraste um retângulo na imagem para ocultar");
+
+    public static string ToolEraser => Get(
+        en: "Eraser",
+        ko: "지우개",
+        ja: "消しゴム",
+        zhHans: "橡皮擦",
+        zhHant: "橡皮擦",
+        hi: "इरेज़र",
+        ur: "ربڑ",
+        ru: "Ластик",
+        es: "Borrador",
+        fr: "Gomme",
+        de: "Radierer",
+        pt: "Borracha");
+
+    public static string ToolEraserTip => Get(
+        en: "Eraser (E) – click or drag over annotations to erase",
+        ko: "지우개 (E) – 주석 위를 클릭하거나 드래그하여 지우세요",
+        ja: "消しゴム (E) – 注釈の上をクリックまたはドラッグして消去",
+        zhHans: "橡皮擦 (E) – 点击或拖动标注即可擦除",
+        zhHant: "橡皮擦 (E) – 點擊或拖曳標註即可擦除",
+        hi: "इरेज़र (E) – मिटाने के लिए एनोटेशन पर क्लिक या ड्रैग करें",
+        ur: "ربڑ (E) – مٹانے کے لیے نشانات پر کلک یا ڈریگ کریں",
+        ru: "Ластик (E) – нажмите или проведите по пометкам, чтобы стереть их",
+        es: "Borrador (E) – haz clic o arrastra sobre las anotaciones para borrarlas",
+        fr: "Gomme (E) – cliquez ou glissez sur les annotations pour les effacer",
+        de: "Radierer (E) – über Anmerkungen klicken oder ziehen zum Löschen",
+        pt: "Borracha (E) – clique ou arraste sobre as anotações para apagar");
 
     public static string ToolCrop => Get(
         en: "Crop",
@@ -846,6 +930,20 @@ internal static class L10n
         de: "Ziehen Sie auf dem Bild, um einen Pfeil zu zeichnen",
         pt: "Arraste sobre a imagem para desenhar uma seta");
 
+    public static string ToastPenHint => Get(
+        en: "Drag on the image to draw with the pen (hold Shift for a straight line)",
+        ko: "이미지 위에서 드래그하여 펜으로 그리세요 (Shift를 누르면 직선)",
+        ja: "画像上をドラッグしてペンで描画 (Shiftキーで直線)",
+        zhHans: "在图像上拖动使用画笔绘制（按住 Shift 绘制直线）",
+        zhHant: "在圖片上拖曳以使用畫筆繪製（按住 Shift 繪製直線）",
+        hi: "पेन से बनाने के लिए छवि पर ड्रैग करें (सीधी रेखा के लिए Shift दबाएं)",
+        ur: "قلم سے ڈرا کرنے کے لیے تصویر پر ڈریگ کریں (سیدھی لائن کے لیے Shift دبائیں)",
+        ru: "Проведите по изображению, чтобы рисовать пером (Shift — прямая линия)",
+        es: "Arrastra sobre la imagen para dibujar con el lápiz (mantén Shift para línea recta)",
+        fr: "Faites glisser sur l’image pour dessiner au stylo (Maj pour une ligne droite)",
+        de: "Ziehen Sie auf dem Bild zum Zeichnen mit dem Stift (Umschalttaste für gerade Linie)",
+        pt: "Arraste sobre a imagem para desenhar com a caneta (segure Shift para linha reta)");
+
     public static string ToastHighlightHint => Get(
         en: "Drag on the image to highlight (hold Shift for a straight line)",
         ko: "이미지 위에서 드래그하여 강조 표시하세요 (Shift를 누르면 직선)",
@@ -859,6 +957,34 @@ internal static class L10n
         fr: "Faites glisser sur l’image pour surligner (Maj pour une ligne droite)",
         de: "Ziehen Sie auf dem Bild zum Markieren (Umschalttaste für gerade Linie)",
         pt: "Arraste sobre a imagem para realçar (segure Shift para linha reta)");
+
+    public static string ToastBlurHint => Get(
+        en: "Drag a rectangle on the image to blur it",
+        ko: "이미지에서 흐리게 가릴 영역을 드래그하세요",
+        ja: "ぼかしたい範囲を画像上でドラッグしてください",
+        zhHans: "在图像上拖动矩形区域进行模糊打码",
+        zhHant: "在圖片上拖曳矩形區域進行模糊處理",
+        hi: "ब्लर करने के लिए छवि पर एक आयत ड्रैग करें",
+        ur: "دھندلا کرنے کے لیے تصویر پر مستطیل ڈریگ کریں",
+        ru: "Выделите прямоугольную область для размытия",
+        es: "Arrastra un rectángulo sobre la imagen para desenfocarlo",
+        fr: "Tracez un rectangle sur l’image pour le flouter",
+        de: "Ziehen Sie ein Rechteck auf dem Bild zum Weichzeichnen",
+        pt: "Arraste um retângulo na imagem para desfocá-lo");
+
+    public static string ToastEraserHint => Get(
+        en: "Click or drag over annotations to erase them (Ctrl+Z to undo)",
+        ko: "지울 주석 위를 클릭하거나 드래그하세요 (Ctrl+Z로 복구)",
+        ja: "消去したい注釈をクリックまたはドラッグ (Ctrl+Zで元に戻す)",
+        zhHans: "点击或拖动标注即可擦除（Ctrl+Z 撤销）",
+        zhHant: "點擊或拖曳標註即可擦除（Ctrl+Z 復原）",
+        hi: "मिटाने के लिए एनोटेशन पर क्लिक या ड्रैग करें (पूर्ववत करने के लिए Ctrl+Z)",
+        ur: "مٹانے کے لیے نشانات پر کلک یا ڈریگ کریں (واپس لانے کے لیے Ctrl+Z)",
+        ru: "Нажмите или проведите по пометкам для стирания (Ctrl+Z — отмена)",
+        es: "Haz clic o arrastra sobre las anotaciones para borrarlas (Ctrl+Z para deshacer)",
+        fr: "Cliquez ou glissez sur les annotations pour les effacer (Ctrl+Z pour annuler)",
+        de: "Klicken oder ziehen Sie über Anmerkungen zum Radieren (Strg+Z zum Rückgängigmachen)",
+        pt: "Clique ou arraste sobre as anotações para apagar (Ctrl+Z para desfazer)");
 
     public static string ToastCropHint => Get(
         en: "Drag on the image to select the region to keep",

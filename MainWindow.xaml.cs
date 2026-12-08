@@ -81,8 +81,14 @@ public partial class MainWindow : Window
         TextToolButton.ToolTip = L10n.ToolTextTip;
         ArrowToolLabel.Text = L10n.ToolArrow;
         ArrowToolButton.ToolTip = L10n.ToolArrowTip;
+        PenToolLabel.Text = L10n.ToolPen;
+        PenToolButton.ToolTip = L10n.ToolPenTip;
         HighlightToolLabel.Text = L10n.ToolHighlight;
         HighlightToolButton.ToolTip = L10n.ToolHighlightTip;
+        BlurToolLabel.Text = L10n.ToolBlur;
+        BlurToolButton.ToolTip = L10n.ToolBlurTip;
+        EraserToolLabel.Text = L10n.ToolEraser;
+        EraserToolButton.ToolTip = L10n.ToolEraserTip;
         CropToolLabel.Text = L10n.ToolCrop;
         CropToolButton.ToolTip = L10n.ToolCropTip;
         foreach (var swatch in ColorSwatches.Children.OfType<Button>())
@@ -180,10 +186,15 @@ public partial class MainWindow : Window
 
         // A new capture starts with a clean annotation layer and 100% zoom.
         AnnotationCanvas.Children.Clear();
+        _undoStack.Clear();
+        HideEraserIndicator();
         _activeText = null;
         _selectedTextHolder = null;
         _selectedArrow = null;
+        _selectedPen = null;
         _selectedHighlight = null;
+        _selectedBlur = null;
+        _drawingBlur = null;
         _cropBorder = null;
         ResetZoom();
         SetTool(AnnotationTool.None);
@@ -469,7 +480,9 @@ public partial class MainWindow : Window
     private static readonly Brush FocusChromeBrush = Frozen(Color.FromRgb(0x8B, 0x5C, 0xF6));
     private static readonly Brush HoverChromeBrush = Frozen(Color.FromArgb(0x90, 0xFF, 0xFF, 0xFF));
 
-    private enum AnnotationTool { None, Text, Arrow, Highlight, Crop }
+    private enum AnnotationTool { None, Text, Arrow, Pen, Highlight, Blur, Eraser, Crop }
+
+    private readonly record struct UndoRecord(UIElement Element, int Index, bool WasErased);
 
     [Flags]
     private enum CropEdge
@@ -491,11 +504,26 @@ public partial class MainWindow : Window
         public int SizeIndex;
     }
 
+    /// <summary>Model behind a freehand pen stroke <see cref="Shapes.Path"/> (stored in its Tag).</summary>
+    private sealed class PenData
+    {
+        public List<Point> Points = [];
+        public Color Color;
+        public int SizeIndex;
+    }
+
     /// <summary>Model behind a highlighter stroke <see cref="Shapes.Path"/> (stored in its Tag).</summary>
     private sealed class HighlightData
     {
         public List<Point> Points = [];
         public Color Color;
+        public int SizeIndex;
+    }
+
+    /// <summary>Model behind a blur region <see cref="Border"/> (stored in its Tag).</summary>
+    private sealed class BlurData
+    {
+        public Rect Rect;
         public int SizeIndex;
     }
 
@@ -515,10 +543,25 @@ public partial class MainWindow : Window
     private Shapes.Path? _selectedArrow;
     private Point _arrowOriginStart, _arrowOriginEnd;
 
+    private Shapes.Path? _drawingPen;   // pen stroke currently being drawn
+    private Shapes.Path? _draggingPen;  // pen stroke currently being moved
+    private Shapes.Path? _selectedPen;
+    private List<Point>? _penOriginPoints;
+
     private Shapes.Path? _drawingHighlight;   // highlight stroke currently being drawn
     private Shapes.Path? _draggingHighlight;  // highlight stroke currently being moved
     private Shapes.Path? _selectedHighlight;
     private List<Point>? _highlightOriginPoints;
+
+    private Border? _drawingBlur;
+    private Border? _draggingBlur;
+    private Border? _selectedBlur;
+    private Point _blurStart;
+
+    private readonly Stack<UndoRecord> _undoStack = new();
+    private bool _erasing;
+    private Point? _lastErasePos;
+    private Shapes.Ellipse? _eraserIndicator;
 
     private readonly Stack<BitmapSource> _cropHistory = new();
     private Border? _cropBorder;
@@ -553,7 +596,10 @@ public partial class MainWindow : Window
 
     private void TextToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Text);
     private void ArrowToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Arrow);
+    private void PenToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Pen);
     private void HighlightToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Highlight);
+    private void BlurToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Blur);
+    private void EraserToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Eraser);
     private void CropToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Crop);
 
     private void ToggleTool(AnnotationTool tool) => SetTool(_tool == tool ? AnnotationTool.None : tool);
@@ -561,29 +607,37 @@ public partial class MainWindow : Window
     private void SetTool(AnnotationTool tool)
     {
         if (tool != AnnotationTool.Crop) CancelCropSelection();
-        if (tool == AnnotationTool.Crop) EndTextEditing();
+        if (tool != AnnotationTool.Eraser) HideEraserIndicator();
+        if (tool is AnnotationTool.Crop or AnnotationTool.Eraser) EndTextEditing();
         _tool = tool;
         if (tool == AnnotationTool.Highlight &&
-            _selectedHighlight is null && _selectedArrow is null && _selectedTextHolder is null &&
+            _selectedHighlight is null && _selectedPen is null && _selectedArrow is null && _selectedTextHolder is null && _selectedBlur is null &&
             _textColor == TextPalette[0])
         {
             _textColor = TextPalette[1]; // Default highlighter to yellow
             UpdateToolUi();
         }
+        bool allowTextHitTest = tool is not (AnnotationTool.Crop or AnnotationTool.Eraser);
         foreach (var holder in AnnotationCanvas.Children.OfType<Border>())
         {
             if (holder.Child is TextBox tb)
-                tb.IsHitTestVisible = tool != AnnotationTool.Crop;
+                tb.IsHitTestVisible = allowTextHitTest;
         }
         UpdateCanvasCursor();
         StyleToolButton(TextToolButton, tool == AnnotationTool.Text);
         StyleToolButton(ArrowToolButton, tool == AnnotationTool.Arrow);
+        StyleToolButton(PenToolButton, tool == AnnotationTool.Pen);
         StyleToolButton(HighlightToolButton, tool == AnnotationTool.Highlight);
+        StyleToolButton(BlurToolButton, tool == AnnotationTool.Blur);
+        StyleToolButton(EraserToolButton, tool == AnnotationTool.Eraser);
         StyleToolButton(CropToolButton, tool == AnnotationTool.Crop);
 
         if (tool == AnnotationTool.Text) ShowToast(L10n.ToastTextHint);
         else if (tool == AnnotationTool.Arrow) ShowToast(L10n.ToastArrowHint);
+        else if (tool == AnnotationTool.Pen) ShowToast(L10n.ToastPenHint);
         else if (tool == AnnotationTool.Highlight) ShowToast(L10n.ToastHighlightHint);
+        else if (tool == AnnotationTool.Blur) ShowToast(L10n.ToastBlurHint);
+        else if (tool == AnnotationTool.Eraser) ShowToast(L10n.ToastEraserHint);
         else if (tool == AnnotationTool.Crop) ShowToast(L10n.ToastCropHint);
     }
 
@@ -592,7 +646,8 @@ public partial class MainWindow : Window
         AnnotationCanvas.Cursor = _tool switch
         {
             AnnotationTool.Text => Cursors.IBeam,
-            AnnotationTool.Arrow or AnnotationTool.Highlight or AnnotationTool.Crop => Cursors.Cross,
+            AnnotationTool.Arrow or AnnotationTool.Pen or AnnotationTool.Highlight or AnnotationTool.Blur or AnnotationTool.Crop => Cursors.Cross,
+            AnnotationTool.Eraser => Cursors.None,
             _ => _panning ? Cursors.SizeAll : _zoom > 1.0 ? Cursors.Hand : null
         };
     }
@@ -617,7 +672,15 @@ public partial class MainWindow : Window
         if (_activeText != null) ApplyTextStyle(_activeText);
         else if (_selectedTextHolder?.Child is TextBox selectedBox) ApplyTextStyle(selectedBox);
         if (_selectedArrow != null) ApplyArrowStyle(_selectedArrow);
+        if (_selectedPen != null) ApplyPenStyle(_selectedPen);
         if (_selectedHighlight != null) ApplyHighlightStyle(_selectedHighlight);
+        if (_selectedBlur != null && _selectedBlur.Tag is BlurData blurData)
+        {
+            blurData.SizeIndex = _textSizeIndex;
+            ApplyBlurImage(_selectedBlur);
+        }
+        if (_tool == AnnotationTool.Eraser && _eraserIndicator != null && _lastErasePos is Point lastPos)
+            UpdateEraserIndicator(lastPos);
         UpdateToolUi();
     }
 
@@ -630,7 +693,15 @@ public partial class MainWindow : Window
         if (_activeText != null) ApplyTextStyle(_activeText);
         else if (_selectedTextHolder?.Child is TextBox selectedBox) ApplyTextStyle(selectedBox);
         if (_selectedArrow != null) ApplyArrowStyle(_selectedArrow);
+        if (_selectedPen != null) ApplyPenStyle(_selectedPen);
         if (_selectedHighlight != null) ApplyHighlightStyle(_selectedHighlight);
+        if (_selectedBlur != null && _selectedBlur.Tag is BlurData blurData)
+        {
+            blurData.SizeIndex = _textSizeIndex;
+            ApplyBlurImage(_selectedBlur);
+        }
+        if (_tool == AnnotationTool.Eraser && _eraserIndicator != null && _lastErasePos is Point lastPos)
+            UpdateEraserIndicator(lastPos);
         UpdateToolUi();
     }
 
@@ -668,10 +739,26 @@ public partial class MainWindow : Window
             return true;
         }
 
+        if (_selectedPen != null && AnnotationCanvas.Children.Contains(_selectedPen))
+        {
+            AnnotationCanvas.Children.Remove(_selectedPen);
+            _selectedPen = null;
+            UpdateToolUi();
+            return true;
+        }
+
         if (_selectedHighlight != null && AnnotationCanvas.Children.Contains(_selectedHighlight))
         {
             AnnotationCanvas.Children.Remove(_selectedHighlight);
             _selectedHighlight = null;
+            UpdateToolUi();
+            return true;
+        }
+
+        if (_selectedBlur != null && AnnotationCanvas.Children.Contains(_selectedBlur))
+        {
+            AnnotationCanvas.Children.Remove(_selectedBlur);
+            _selectedBlur = null;
             UpdateToolUi();
             return true;
         }
@@ -688,14 +775,37 @@ public partial class MainWindow : Window
     internal void UndoLastAnnotation()
     {
         EndTextEditing();
+        while (_undoStack.Count > 0)
+        {
+            var rec = _undoStack.Pop();
+            if (rec.WasErased)
+            {
+                if (!AnnotationCanvas.Children.Contains(rec.Element))
+                {
+                    int insertAt = Math.Clamp(rec.Index, 0, AnnotationCanvas.Children.Count);
+                    AnnotationCanvas.Children.Insert(insertAt, rec.Element);
+                    if (rec.Element is Border restoredHolder && restoredHolder.Child is TextBox tb)
+                        tb.IsHitTestVisible = _tool is not (AnnotationTool.Crop or AnnotationTool.Eraser);
+                    RefreshChrome();
+                    UpdateToolUi();
+                    return;
+                }
+            }
+            else if (AnnotationCanvas.Children.Contains(rec.Element))
+            {
+                AnnotationCanvas.Children.Remove(rec.Element);
+                ClearSelectionIfMatches(rec.Element);
+                UpdateToolUi();
+                return;
+            }
+        }
+
         int count = AnnotationCanvas.Children.Count;
         if (count > 0)
         {
             var last = AnnotationCanvas.Children[count - 1];
             AnnotationCanvas.Children.RemoveAt(count - 1);
-            if (last == _selectedArrow) _selectedArrow = null;
-            if (last == _selectedHighlight) _selectedHighlight = null;
-            if (last == _selectedTextHolder) _selectedTextHolder = null;
+            ClearSelectionIfMatches(last);
             UpdateToolUi();
             return;
         }
@@ -704,6 +814,15 @@ public partial class MainWindow : Window
         {
             SetCurrent(_cropHistory.Pop(), clearHistory: false);
         }
+    }
+
+    private void ClearSelectionIfMatches(UIElement element)
+    {
+        if (element == _selectedArrow) _selectedArrow = null;
+        if (element == _selectedPen) _selectedPen = null;
+        if (element == _selectedHighlight) _selectedHighlight = null;
+        if (element == _selectedBlur) _selectedBlur = null;
+        if (element == _selectedTextHolder) _selectedTextHolder = null;
     }
 
     private void UpdateToolUi()
@@ -723,14 +842,16 @@ public partial class MainWindow : Window
 
     private void AnnotationCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource != AnnotationCanvas && _tool != AnnotationTool.Crop) return;
+        if (e.OriginalSource != AnnotationCanvas && _tool is not (AnnotationTool.Crop or AnnotationTool.Eraser)) return;
         e.Handled = true;
 
         bool wasTyping = IsEditingText(out var editing) && !string.IsNullOrWhiteSpace(editing!.Text);
         EndTextEditing();
         SelectTextHolder(null);
         SelectArrow(null);
+        SelectPen(null);
         SelectHighlight(null);
+        SelectBlur(null);
 
         var pos = e.GetPosition(AnnotationCanvas);
         if (_tool is AnnotationTool.None or AnnotationTool.Crop)
@@ -753,8 +874,23 @@ public partial class MainWindow : Window
                 _drawingArrow = CreateArrow(pos);
                 AnnotationCanvas.CaptureMouse();
                 break;
+            case AnnotationTool.Pen:
+                _drawingPen = CreatePen(pos);
+                AnnotationCanvas.CaptureMouse();
+                break;
             case AnnotationTool.Highlight:
                 _drawingHighlight = CreateHighlight(pos);
+                AnnotationCanvas.CaptureMouse();
+                break;
+            case AnnotationTool.Blur:
+                StartBlurSelection(pos);
+                AnnotationCanvas.CaptureMouse();
+                break;
+            case AnnotationTool.Eraser:
+                _erasing = true;
+                _lastErasePos = pos;
+                UpdateEraserIndicator(pos);
+                EraseAt(pos);
                 AnnotationCanvas.CaptureMouse();
                 break;
             case AnnotationTool.Crop:
@@ -775,6 +911,23 @@ public partial class MainWindow : Window
             ((ArrowData)_drawingArrow.Tag).End = pos;
             UpdateArrowGeometry(_drawingArrow);
         }
+        else if (_drawingPen != null)
+        {
+            var d = (PenData)_drawingPen.Tag;
+            Point clamped = ClampToCanvas(pos);
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && d.Points.Count >= 1)
+            {
+                Point start = d.Points[0];
+                d.Points.Clear();
+                d.Points.Add(start);
+                d.Points.Add(clamped);
+            }
+            else if (d.Points.Count == 0 || (clamped - d.Points[^1]).Length >= 1.5)
+            {
+                d.Points.Add(clamped);
+            }
+            UpdatePenGeometry(_drawingPen);
+        }
         else if (_drawingHighlight != null)
         {
             var d = (HighlightData)_drawingHighlight.Tag;
@@ -791,6 +944,24 @@ public partial class MainWindow : Window
                 d.Points.Add(clamped);
             }
             UpdateHighlightGeometry(_drawingHighlight);
+        }
+        else if (_drawingBlur != null)
+        {
+            UpdateBlurSelection(pos);
+        }
+        else if (_erasing)
+        {
+            UpdateEraserIndicator(pos);
+            if (_lastErasePos is Point prev)
+                EraseAlong(prev, pos);
+            else
+                EraseAt(pos);
+            _lastErasePos = pos;
+        }
+        else if (_tool == AnnotationTool.Eraser)
+        {
+            _lastErasePos = pos;
+            UpdateEraserIndicator(pos);
         }
         else if (_cropBorder != null)
         {
@@ -811,13 +982,14 @@ public partial class MainWindow : Window
 
     private void AnnotationCanvas_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (_cropBorder is null && _drawingArrow is null && _drawingHighlight is null)
+        if (!_erasing) HideEraserIndicator();
+        if (_cropBorder is null && _drawingArrow is null && _drawingPen is null && _drawingHighlight is null && _drawingBlur is null && !_erasing)
             UpdateCanvasCursor();
     }
 
     private void AnnotationCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (_drawingArrow is null && _drawingHighlight is null && _cropBorder is null) return;
+        if (_drawingArrow is null && _drawingPen is null && _drawingHighlight is null && _drawingBlur is null && _cropBorder is null && !_erasing) return;
         e.Handled = true;
         AnnotationCanvas.ReleaseMouseCapture(); // finishes in LostMouseCapture
     }
@@ -835,6 +1007,17 @@ public partial class MainWindow : Window
             var d = (ArrowData)arrow.Tag;
             if ((d.End - d.Start).Length < 6) AnnotationCanvas.Children.Remove(arrow);
         }
+        else if (_drawingPen != null)
+        {
+            var pen = _drawingPen;
+            _drawingPen = null;
+
+            var d = (PenData)pen.Tag;
+            double totalLen = 0;
+            for (int i = 1; i < d.Points.Count; i++)
+                totalLen += (d.Points[i] - d.Points[i - 1]).Length;
+            if (totalLen < 3) AnnotationCanvas.Children.Remove(pen);
+        }
         else if (_drawingHighlight != null)
         {
             var highlight = _drawingHighlight;
@@ -845,6 +1028,15 @@ public partial class MainWindow : Window
             for (int i = 1; i < d.Points.Count; i++)
                 totalLen += (d.Points[i] - d.Points[i - 1]).Length;
             if (totalLen < 6) AnnotationCanvas.Children.Remove(highlight);
+        }
+        else if (_drawingBlur != null)
+        {
+            FinishBlurSelection();
+        }
+        else if (_erasing)
+        {
+            _erasing = false;
+            if (!AnnotationCanvas.IsMouseOver) HideEraserIndicator();
         }
         else if (_cropBorder != null)
         {
@@ -1022,10 +1214,12 @@ public partial class MainWindow : Window
 
         path.MouseLeftButtonDown += (_, e) =>
         {
-            if (_drawingArrow != null || _drawingHighlight != null || _tool == AnnotationTool.Crop) return;
+            if (_drawingArrow != null || _drawingPen != null || _drawingHighlight != null || _drawingBlur != null || _tool is AnnotationTool.Crop or AnnotationTool.Eraser) return;
             EndTextEditing();
             SelectTextHolder(null);
+            SelectPen(null);
             SelectHighlight(null);
+            SelectBlur(null);
             SelectArrow(path);
             var d = (ArrowData)path.Tag;
             _draggingArrow = path;
@@ -1053,6 +1247,7 @@ public partial class MainWindow : Window
         };
 
         AnnotationCanvas.Children.Add(path);
+        _undoStack.Push(new UndoRecord(path, -1, WasErased: false));
         return path;
     }
 
@@ -1101,6 +1296,86 @@ public partial class MainWindow : Window
         path.Data = geometry;
     }
 
+    internal Shapes.Path CreatePen(Point start)
+    {
+        Point clamped = ClampToCanvas(start);
+        var path = new Shapes.Path
+        {
+            Tag = new PenData { Points = [clamped, clamped], Color = _textColor, SizeIndex = _textSizeIndex },
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Cursor = Cursors.SizeAll,
+            Effect = AnnotationShadow()
+        };
+        ApplyPenStyle(path);
+
+        path.MouseLeftButtonDown += (_, e) =>
+        {
+            if (_drawingPen != null || _drawingHighlight != null || _drawingArrow != null || _drawingBlur != null || _tool is AnnotationTool.Crop or AnnotationTool.Eraser) return;
+            EndTextEditing();
+            SelectTextHolder(null);
+            SelectArrow(null);
+            SelectHighlight(null);
+            SelectBlur(null);
+            SelectPen(path);
+            var d = (PenData)path.Tag;
+            _draggingPen = path;
+            _dragStart = e.GetPosition(AnnotationCanvas);
+            _penOriginPoints = [.. d.Points];
+            path.CaptureMouse();
+            e.Handled = true;
+        };
+        path.MouseMove += (_, e) =>
+        {
+            if (_draggingPen != path || _penOriginPoints is null) return;
+            var delta = e.GetPosition(AnnotationCanvas) - _dragStart;
+            var d = (PenData)path.Tag;
+            for (int i = 0; i < _penOriginPoints.Count && i < d.Points.Count; i++)
+                d.Points[i] = _penOriginPoints[i] + delta;
+            UpdatePenGeometry(path);
+        };
+        path.MouseLeftButtonUp += (_, e) =>
+        {
+            if (_draggingPen != path) return;
+            _draggingPen = null;
+            _penOriginPoints = null;
+            path.ReleaseMouseCapture();
+            e.Handled = true;
+        };
+
+        AnnotationCanvas.Children.Add(path);
+        _undoStack.Push(new UndoRecord(path, -1, WasErased: false));
+        return path;
+    }
+
+    private void ApplyPenStyle(Shapes.Path path)
+    {
+        var d = (PenData)path.Tag;
+        d.Color = _textColor;
+        d.SizeIndex = _textSizeIndex;
+        path.Stroke = Frozen(d.Color);
+        path.StrokeThickness = PenThickness(d.SizeIndex);
+        UpdatePenGeometry(path);
+    }
+
+    /// <summary>Pen stroke width follows the shared size control (12 → 2 px, 24 → 4 px, 80 → ~13 px).</summary>
+    internal static double PenThickness(int sizeIndex) => Math.Max(2, TextSizes[sizeIndex] / 6);
+
+    internal static void UpdatePenGeometry(Shapes.Path path)
+    {
+        var d = (PenData)path.Tag;
+        var geometry = new PathGeometry();
+        if (d.Points.Count >= 2)
+        {
+            var fig = new PathFigure { StartPoint = d.Points[0], IsFilled = false, IsClosed = false };
+            for (int i = 1; i < d.Points.Count; i++)
+                fig.Segments.Add(new LineSegment(d.Points[i], true));
+            geometry.Figures.Add(fig);
+        }
+        path.Data = geometry;
+    }
+
     internal Shapes.Path CreateHighlight(Point start)
     {
         Point clamped = ClampToCanvas(start);
@@ -1117,10 +1392,12 @@ public partial class MainWindow : Window
 
         path.MouseLeftButtonDown += (_, e) =>
         {
-            if (_drawingHighlight != null || _drawingArrow != null || _tool == AnnotationTool.Crop) return;
+            if (_drawingHighlight != null || _drawingPen != null || _drawingArrow != null || _drawingBlur != null || _tool is AnnotationTool.Crop or AnnotationTool.Eraser) return;
             EndTextEditing();
             SelectTextHolder(null);
             SelectArrow(null);
+            SelectPen(null);
+            SelectBlur(null);
             SelectHighlight(path);
             var d = (HighlightData)path.Tag;
             _draggingHighlight = path;
@@ -1148,7 +1425,283 @@ public partial class MainWindow : Window
         };
 
         AnnotationCanvas.Children.Add(path);
+        _undoStack.Push(new UndoRecord(path, -1, WasErased: false));
         return path;
+    }
+
+    /// <summary>Blur kernel radius follows the shared size control (12 → 6 px, 24 → 12 px, 80 → 36 px).</summary>
+    internal static int BlurRadius(int sizeIndex) => Math.Clamp((int)Math.Round(TextSizes[sizeIndex] * 0.45), 6, 36);
+
+    private void StartBlurSelection(Point start)
+    {
+        _blurStart = ClampToCanvas(start);
+        var rect = new Rect(_blurStart.X, _blurStart.Y, 0, 0);
+        _drawingBlur = CreateBlurElement(rect, _textSizeIndex, renderPixels: false);
+        AnnotationCanvas.Children.Add(_drawingBlur);
+    }
+
+    private void UpdateBlurSelection(Point current)
+    {
+        if (_drawingBlur is null || _drawingBlur.Tag is not BlurData d) return;
+        Point end = ClampToCanvas(current);
+        double x = Math.Min(_blurStart.X, end.X);
+        double y = Math.Min(_blurStart.Y, end.Y);
+        double w = Math.Abs(end.X - _blurStart.X);
+        double h = Math.Abs(end.Y - _blurStart.Y);
+        d.Rect = new Rect(x, y, w, h);
+        ApplyBlurBounds(_drawingBlur, d.Rect);
+    }
+
+    private void FinishBlurSelection()
+    {
+        if (_drawingBlur is null) return;
+        var blur = _drawingBlur;
+        _drawingBlur = null;
+
+        if (blur.Tag is not BlurData d || d.Rect.Width < 6 || d.Rect.Height < 6)
+        {
+            AnnotationCanvas.Children.Remove(blur);
+            return;
+        }
+
+        ApplyBlurImage(blur);
+        _undoStack.Push(new UndoRecord(blur, -1, WasErased: false));
+    }
+
+    internal Border CreateBlur(Rect rect)
+    {
+        var clamped = new Rect(
+            Math.Clamp(rect.X, 0, Math.Max(0, AnnotationCanvas.ActualWidth)),
+            Math.Clamp(rect.Y, 0, Math.Max(0, AnnotationCanvas.ActualHeight)),
+            Math.Max(1, rect.Width),
+            Math.Max(1, rect.Height));
+        var blur = CreateBlurElement(clamped, _textSizeIndex, renderPixels: true);
+        AnnotationCanvas.Children.Add(blur);
+        _undoStack.Push(new UndoRecord(blur, -1, WasErased: false));
+        return blur;
+    }
+
+    private Border CreateBlurElement(Rect rect, int sizeIndex, bool renderPixels)
+    {
+        var image = new Image
+        {
+            Stretch = Stretch.Fill,
+            IsHitTestVisible = false
+        };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+
+        var holder = new Border
+        {
+            Tag = new BlurData { Rect = rect, SizeIndex = sizeIndex },
+            Child = image,
+            Background = Frozen(Color.FromArgb(0x38, 0x8B, 0x5C, 0xF6)),
+            BorderThickness = new Thickness(1),
+            BorderBrush = renderPixels ? Brushes.Transparent : FocusChromeBrush,
+            CornerRadius = new CornerRadius(2),
+            ClipToBounds = true,
+            Cursor = Cursors.SizeAll
+        };
+        ApplyBlurBounds(holder, rect);
+
+        holder.MouseEnter += (_, _) => UpdateChrome(holder);
+        holder.MouseLeave += (_, _) => UpdateChrome(holder);
+        holder.MouseLeftButtonDown += (_, e) =>
+        {
+            if (_drawingBlur != null || _drawingArrow != null || _drawingPen != null || _drawingHighlight != null ||
+                _tool is AnnotationTool.Crop or AnnotationTool.Eraser)
+                return;
+            EndTextEditing();
+            SelectTextHolder(null);
+            SelectArrow(null);
+            SelectPen(null);
+            SelectHighlight(null);
+            SelectBlur(holder);
+            _draggingBlur = holder;
+            _dragStart = e.GetPosition(AnnotationCanvas);
+            _dragOrigin = new Point(Canvas.GetLeft(holder), Canvas.GetTop(holder));
+            holder.CaptureMouse();
+            e.Handled = true;
+        };
+        holder.MouseMove += (_, e) =>
+        {
+            if (_draggingBlur != holder || holder.Tag is not BlurData d) return;
+            var delta = e.GetPosition(AnnotationCanvas) - _dragStart;
+            double maxX = Math.Max(0, AnnotationCanvas.ActualWidth - d.Rect.Width);
+            double maxY = Math.Max(0, AnnotationCanvas.ActualHeight - d.Rect.Height);
+            double nx = Math.Clamp(_dragOrigin.X + delta.X, 0, maxX);
+            double ny = Math.Clamp(_dragOrigin.Y + delta.Y, 0, maxY);
+            d.Rect = new Rect(nx, ny, d.Rect.Width, d.Rect.Height);
+            ApplyBlurBounds(holder, d.Rect);
+        };
+        holder.MouseLeftButtonUp += (_, e) =>
+        {
+            if (_draggingBlur != holder) return;
+            _draggingBlur = null;
+            holder.ReleaseMouseCapture();
+            ApplyBlurImage(holder);
+            e.Handled = true;
+        };
+
+        if (renderPixels) ApplyBlurImage(holder);
+        return holder;
+    }
+
+    private static void ApplyBlurBounds(Border holder, Rect rect)
+    {
+        Canvas.SetLeft(holder, rect.X);
+        Canvas.SetTop(holder, rect.Y);
+        holder.Width = rect.Width;
+        holder.Height = rect.Height;
+    }
+
+    private void ApplyBlurImage(Border holder)
+    {
+        if (_current is null || holder.Tag is not BlurData d || holder.Child is not Image img) return;
+        double canvasW = AnnotationCanvas.ActualWidth > 0 ? AnnotationCanvas.ActualWidth : AnnotationCanvas.Width;
+        double canvasH = AnnotationCanvas.ActualHeight > 0 ? AnnotationCanvas.ActualHeight : AnnotationCanvas.Height;
+        if (double.IsNaN(canvasW) || double.IsNaN(canvasH) || canvasW <= 0 || canvasH <= 0) return;
+
+        double sx = _current.PixelWidth / canvasW;
+        double sy = _current.PixelHeight / canvasH;
+        int x1 = Math.Clamp((int)Math.Round(d.Rect.X * sx), 0, Math.Max(0, _current.PixelWidth - 1));
+        int y1 = Math.Clamp((int)Math.Round(d.Rect.Y * sy), 0, Math.Max(0, _current.PixelHeight - 1));
+        int x2 = Math.Clamp((int)Math.Round((d.Rect.X + d.Rect.Width) * sx), x1 + 1, _current.PixelWidth);
+        int y2 = Math.Clamp((int)Math.Round((d.Rect.Y + d.Rect.Height) * sy), y1 + 1, _current.PixelHeight);
+
+        int radiusPx = Math.Max(2, (int)Math.Round(BlurRadius(d.SizeIndex) * Math.Max(sx, sy)));
+        img.Source = ScreenCapture.Blur(_current, new Int32Rect(x1, y1, x2 - x1, y2 - y1), radiusPx);
+        holder.Background = Brushes.Transparent;
+        UpdateChrome(holder);
+    }
+
+    internal void SelectBlur(Border? blur)
+    {
+        _selectedBlur = blur;
+        if (blur?.Tag is BlurData d)
+        {
+            _textSizeIndex = d.SizeIndex;
+            UpdateToolUi();
+        }
+        RefreshChrome();
+    }
+
+    /// <summary>Eraser hit radius follows the shared size control (12 → 8 px, 24 → 11 px, 80 → 36 px).</summary>
+    internal static double EraserRadius(int sizeIndex) => Math.Max(8, TextSizes[sizeIndex] / 2.2);
+
+    internal int EraseAt(Point pos)
+    {
+        double radius = EraserRadius(_textSizeIndex);
+        int erased = 0;
+
+        for (int i = AnnotationCanvas.Children.Count - 1; i >= 0; i--)
+        {
+            var child = AnnotationCanvas.Children[i];
+            if (child == _cropBorder) continue;
+
+            if (HitTestAnnotation(child, pos, radius))
+            {
+                AnnotationCanvas.Children.RemoveAt(i);
+                ClearSelectionIfMatches(child);
+                _undoStack.Push(new UndoRecord(child, i, WasErased: true));
+                erased++;
+            }
+        }
+
+        if (erased > 0) UpdateToolUi();
+        return erased;
+    }
+
+    private void EraseAlong(Point from, Point to)
+    {
+        Vector delta = to - from;
+        double dist = delta.Length;
+        double step = Math.Max(4, EraserRadius(_textSizeIndex) * 0.5);
+        int steps = Math.Max(1, (int)Math.Ceiling(dist / step));
+        for (int s = 1; s <= steps; s++)
+        {
+            double t = (double)s / steps;
+            EraseAt(new Point(from.X + delta.X * t, from.Y + delta.Y * t));
+        }
+    }
+
+    private static bool HitTestAnnotation(UIElement element, Point pos, double radius)
+    {
+        if (element is Shapes.Path path)
+        {
+            switch (path.Tag)
+            {
+                case PenData pen:
+                    return DistanceToPolyline(pos, pen.Points) <= radius + PenThickness(pen.SizeIndex) / 2.0;
+                case HighlightData hl:
+                    return DistanceToPolyline(pos, hl.Points) <= radius + HighlightThickness(hl.SizeIndex) / 2.0;
+                case ArrowData arrow:
+                    return DistanceToSegment(pos, arrow.Start, arrow.End) <= radius + Math.Max(ArrowThickness(arrow.SizeIndex), 8.0);
+            }
+        }
+        else if (element is Border holder)
+        {
+            double left = Canvas.GetLeft(holder);
+            double top = Canvas.GetTop(holder);
+            if (double.IsNaN(left) || double.IsNaN(top)) return false;
+            double width = holder.ActualWidth > 0 ? holder.ActualWidth : holder.DesiredSize.Width;
+            double height = holder.ActualHeight > 0 ? holder.ActualHeight : holder.DesiredSize.Height;
+            var rect = new Rect(left, top, Math.Max(width, 16), Math.Max(height, 16));
+            rect.Inflate(radius, radius);
+            return rect.Contains(pos);
+        }
+        return false;
+    }
+
+    private static double DistanceToPolyline(Point p, List<Point> points)
+    {
+        if (points.Count == 0) return double.PositiveInfinity;
+        if (points.Count == 1) return (p - points[0]).Length;
+
+        double best = double.PositiveInfinity;
+        for (int i = 1; i < points.Count; i++)
+        {
+            double d = DistanceToSegment(p, points[i - 1], points[i]);
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    private static double DistanceToSegment(Point p, Point a, Point b)
+    {
+        Vector ab = b - a;
+        double lenSq = ab.LengthSquared;
+        if (lenSq < 1e-6) return (p - a).Length;
+        double t = Math.Clamp(((p.X - a.X) * ab.X + (p.Y - a.Y) * ab.Y) / lenSq, 0.0, 1.0);
+        var closest = new Point(a.X + ab.X * t, a.Y + ab.Y * t);
+        return (p - closest).Length;
+    }
+
+    private void UpdateEraserIndicator(Point pos)
+    {
+        double radius = EraserRadius(_textSizeIndex);
+        if (_eraserIndicator is null)
+        {
+            _eraserIndicator = new Shapes.Ellipse
+            {
+                Stroke = Brushes.White,
+                StrokeThickness = 1.5,
+                Fill = Frozen(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
+                IsHitTestVisible = false,
+                Effect = AnnotationShadow()
+            };
+            OverlayCanvas.Children.Add(_eraserIndicator);
+        }
+        _eraserIndicator.Width = radius * 2;
+        _eraserIndicator.Height = radius * 2;
+        Canvas.SetLeft(_eraserIndicator, pos.X - radius);
+        Canvas.SetTop(_eraserIndicator, pos.Y - radius);
+        _eraserIndicator.Visibility = Visibility.Visible;
+    }
+
+    private void HideEraserIndicator()
+    {
+        if (_eraserIndicator != null)
+            _eraserIndicator.Visibility = Visibility.Collapsed;
     }
 
     private void ApplyHighlightStyle(Shapes.Path path)
@@ -1204,6 +1757,18 @@ public partial class MainWindow : Window
         RefreshChrome();
     }
 
+    internal void SelectPen(Shapes.Path? pen)
+    {
+        _selectedPen = pen;
+        if (pen?.Tag is PenData d)
+        {
+            _textColor = d.Color;
+            _textSizeIndex = d.SizeIndex;
+            UpdateToolUi();
+        }
+        RefreshChrome();
+    }
+
     internal void SelectHighlight(Shapes.Path? highlight)
     {
         _selectedHighlight = highlight;
@@ -1230,6 +1795,8 @@ public partial class MainWindow : Window
             if (child is Border holder && holder != _cropBorder) UpdateChrome(holder);
             else if (child is Shapes.Path path && path.Tag is ArrowData)
                 path.Effect = !_exporting && path == _selectedArrow ? SelectionGlow() : AnnotationShadow();
+            else if (child is Shapes.Path pen && pen.Tag is PenData)
+                pen.Effect = !_exporting && pen == _selectedPen ? SelectionGlow() : AnnotationShadow();
             else if (child is Shapes.Path highlight && highlight.Tag is HighlightData)
                 highlight.Effect = !_exporting && highlight == _selectedHighlight ? SelectionGlow() : null;
         }
@@ -1269,7 +1836,9 @@ public partial class MainWindow : Window
         box.GotKeyboardFocus += (_, _) =>
         {
             SelectArrow(null);
+            SelectPen(null);
             SelectHighlight(null);
+            SelectBlur(null);
             _activeText = box;
             _selectedTextHolder = holder;
             // Reflect this text's style in the toolbar.
@@ -1297,10 +1866,12 @@ public partial class MainWindow : Window
 
         holder.MouseLeftButtonDown += (_, e) =>
         {
-            if (e.OriginalSource != holder || _tool == AnnotationTool.Crop) return; // clicks on the text itself go to the TextBox
+            if (e.OriginalSource != holder || _tool is AnnotationTool.Crop or AnnotationTool.Eraser) return; // clicks on the text itself go to the TextBox
             EndTextEditing();
             SelectArrow(null);
+            SelectPen(null);
             SelectHighlight(null);
+            SelectBlur(null);
             SelectTextHolder(holder);
             _dragging = holder;
             _dragMoved = false;
@@ -1336,13 +1907,19 @@ public partial class MainWindow : Window
             Keyboard.Focus(box);
         };
         AnnotationCanvas.Children.Add(holder);
+        _undoStack.Push(new UndoRecord(holder, -1, WasErased: false));
     }
 
     private void UpdateChrome(Border holder)
     {
+        if (holder == _drawingBlur)
+        {
+            holder.BorderBrush = FocusChromeBrush;
+            return;
+        }
         holder.BorderBrush =
             _exporting ? Brushes.Transparent :
-            holder.IsKeyboardFocusWithin || holder == _selectedTextHolder ? FocusChromeBrush :
+            holder.IsKeyboardFocusWithin || holder == _selectedTextHolder || holder == _selectedBlur ? FocusChromeBrush :
             holder.IsMouseOver ? HoverChromeBrush :
             Brushes.Transparent;
     }
@@ -1811,12 +2388,14 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 EndTextEditing();
             }
-            else if (e.Key == Key.Escape && (_selectedArrow != null || _selectedHighlight != null || _selectedTextHolder != null))
+            else if (e.Key == Key.Escape && (_selectedArrow != null || _selectedPen != null || _selectedHighlight != null || _selectedBlur != null || _selectedTextHolder != null))
             {
                 e.Handled = true;
                 SelectTextHolder(null);
                 SelectArrow(null);
+                SelectPen(null);
                 SelectHighlight(null);
+                SelectBlur(null);
             }
             else if (e.Key == Key.Escape && _tool != AnnotationTool.None)
             {
@@ -1838,10 +2417,25 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 ToggleTool(AnnotationTool.Arrow);
             }
+            else if (e.Key == Key.P && !editing && _current != null)
+            {
+                e.Handled = true;
+                ToggleTool(AnnotationTool.Pen);
+            }
             else if (e.Key == Key.H && !editing && _current != null)
             {
                 e.Handled = true;
                 ToggleTool(AnnotationTool.Highlight);
+            }
+            else if (e.Key == Key.B && !editing && _current != null)
+            {
+                e.Handled = true;
+                ToggleTool(AnnotationTool.Blur);
+            }
+            else if (e.Key == Key.E && !editing && _current != null)
+            {
+                e.Handled = true;
+                ToggleTool(AnnotationTool.Eraser);
             }
             else if (e.Key == Key.K && !editing && _current != null)
             {

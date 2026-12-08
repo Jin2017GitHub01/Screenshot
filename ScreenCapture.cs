@@ -54,4 +54,109 @@ public static class ScreenCapture
         cropped.Freeze();
         return cropped;
     }
+
+    /// <summary>
+    /// Crops <paramref name="region"/> from <paramref name="source"/> and applies a fast 3-pass
+    /// separable box blur (approximating a smooth Gaussian blur) for irreversible redaction.
+    /// </summary>
+    public static BitmapSource Blur(BitmapSource source, Int32Rect region, int radius)
+    {
+        int x = Math.Clamp(region.X, 0, Math.Max(0, source.PixelWidth - 1));
+        int y = Math.Clamp(region.Y, 0, Math.Max(0, source.PixelHeight - 1));
+        int w = Math.Clamp(region.Width, 1, source.PixelWidth - x);
+        int h = Math.Clamp(region.Height, 1, source.PixelHeight - y);
+
+        BitmapSource cropped = new CroppedBitmap(source, new Int32Rect(x, y, w, h));
+        if (cropped.Format != PixelFormats.Bgr32 && cropped.Format != PixelFormats.Bgra32 && cropped.Format != PixelFormats.Pbgra32)
+            cropped = new FormatConvertedBitmap(cropped, PixelFormats.Bgr32, null, 0);
+
+        int stride = w * 4;
+        byte[] src = new byte[stride * h];
+        cropped.CopyPixels(src, stride, 0);
+
+        int r = Math.Clamp(radius, 1, Math.Max(1, Math.Min(w, h)));
+        if (w > 1 || h > 1)
+        {
+            byte[] tmp = new byte[src.Length];
+            byte[] dst = new byte[src.Length];
+
+            // 3 passes of separable box blur closely approximate a smooth Gaussian kernel.
+            for (int pass = 0; pass < 3; pass++)
+            {
+                BoxBlurHorizontal(src, tmp, w, h, r);
+                BoxBlurVertical(tmp, dst, w, h, r);
+                (src, dst) = (dst, src);
+            }
+        }
+
+        var result = BitmapSource.Create(w, h, source.DpiX, source.DpiY, PixelFormats.Bgr32, null, src, stride);
+        result.Freeze();
+        return result;
+    }
+
+    private static void BoxBlurHorizontal(byte[] src, byte[] dst, int w, int h, int r)
+    {
+        int stride = w * 4;
+        int window = r * 2 + 1;
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * stride;
+            int sumB = 0, sumG = 0, sumR = 0;
+            for (int dx = -r; dx <= r; dx++)
+            {
+                int idx = row + Math.Clamp(dx, 0, w - 1) * 4;
+                sumB += src[idx + 0];
+                sumG += src[idx + 1];
+                sumR += src[idx + 2];
+            }
+
+            for (int x = 0; x < w; x++)
+            {
+                int outIdx = row + x * 4;
+                dst[outIdx + 0] = (byte)(sumB / window);
+                dst[outIdx + 1] = (byte)(sumG / window);
+                dst[outIdx + 2] = (byte)(sumR / window);
+                dst[outIdx + 3] = 255;
+
+                int addIdx = row + Math.Min(w - 1, x + r + 1) * 4;
+                int subIdx = row + Math.Max(0, x - r) * 4;
+                sumB += src[addIdx + 0] - src[subIdx + 0];
+                sumG += src[addIdx + 1] - src[subIdx + 1];
+                sumR += src[addIdx + 2] - src[subIdx + 2];
+            }
+        }
+    }
+
+    private static void BoxBlurVertical(byte[] src, byte[] dst, int w, int h, int r)
+    {
+        int stride = w * 4;
+        int window = r * 2 + 1;
+        for (int x = 0; x < w; x++)
+        {
+            int col = x * 4;
+            int sumB = 0, sumG = 0, sumR = 0;
+            for (int dy = -r; dy <= r; dy++)
+            {
+                int idx = Math.Clamp(dy, 0, h - 1) * stride + col;
+                sumB += src[idx + 0];
+                sumG += src[idx + 1];
+                sumR += src[idx + 2];
+            }
+
+            for (int y = 0; y < h; y++)
+            {
+                int outIdx = y * stride + col;
+                dst[outIdx + 0] = (byte)(sumB / window);
+                dst[outIdx + 1] = (byte)(sumG / window);
+                dst[outIdx + 2] = (byte)(sumR / window);
+                dst[outIdx + 3] = 255;
+
+                int addIdx = Math.Min(h - 1, y + r + 1) * stride + col;
+                int subIdx = Math.Max(0, y - r) * stride + col;
+                sumB += src[addIdx + 0] - src[subIdx + 0];
+                sumG += src[addIdx + 1] - src[subIdx + 1];
+                sumR += src[addIdx + 2] - src[subIdx + 2];
+            }
+        }
+    }
 }

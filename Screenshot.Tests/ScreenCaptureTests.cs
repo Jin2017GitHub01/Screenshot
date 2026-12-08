@@ -92,4 +92,41 @@ public sealed class ScreenCaptureTests
         Assert.Equal(255, sample[1]); // G
         Assert.Equal(0, sample[2]);   // R
     }
+
+    [Fact]
+    public void Blur_SmoothsHighContrastStripesIntoMidtones()
+    {
+        const int width = 80;
+        const int height = 60;
+        int stride = width * 4;
+        byte[] pixels = new byte[stride * height];
+
+        // Alternating 2-pixel vertical black/white stripes
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                byte v = ((x / 2) % 2 == 0) ? (byte)255 : (byte)0;
+                int offset = y * stride + x * 4;
+                pixels[offset + 0] = v;
+                pixels[offset + 1] = v;
+                pixels[offset + 2] = v;
+                pixels[offset + 3] = 255;
+            }
+        }
+
+        var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+        source.Freeze();
+
+        var blurred = ScreenCapture.Blur(source, new Int32Rect(10, 10, 60, 40), radius: 8);
+        Assert.Equal(60, blurred.PixelWidth);
+        Assert.Equal(40, blurred.PixelHeight);
+
+        byte[] center = new byte[4];
+        blurred.CopyPixels(new Int32Rect(30, 20, 1, 1), center, 4, 0);
+        // High-contrast 0/255 stripes should blend cleanly to ~127 gray.
+        Assert.InRange(center[0], 100, 155);
+        Assert.InRange(center[1], 100, 155);
+        Assert.InRange(center[2], 100, 155);
+    }
 }

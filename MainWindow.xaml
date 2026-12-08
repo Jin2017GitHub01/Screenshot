@@ -121,60 +121,85 @@
                                     MouseLeftButtonUp="AnnotationCanvas_MouseLeftButtonUp"
                                     MouseLeave="AnnotationCanvas_MouseLeave"
                                     LostMouseCapture="AnnotationCanvas_LostMouseCapture"/>
+                            <!-- Non-exported interactive overlays (such as the eraser cursor ring) -->
+                            <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
                         </Grid>
                     </Border>
                 </Viewbox>
 
                 <!-- Annotation toolbar -->
-                <Border x:Name="AnnotateBar" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
+                <Border x:Name="AnnotateBar" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="10,14,10,0"
                         CornerRadius="12" Padding="5" Visibility="Collapsed"
                         Background="#F01A1C26" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="TextToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
-                                Click="TextToolButton_Click" ToolTip="Add text (T) – then click on the image to type">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8D2;" Style="{StaticResource IconText}"/>
-                                <TextBlock x:Name="TextToolLabel" Text="Text"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="ArrowToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
-                                Margin="6,0,0,0" Click="ArrowToolButton_Click" ToolTip="Add arrow (A) – then drag on the image">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE72A;" Style="{StaticResource IconText}"/>
-                                <TextBlock x:Name="ArrowToolLabel" Text="Arrow"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="HighlightToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
-                                Margin="6,0,0,0" Click="HighlightToolButton_Click" ToolTip="Highlight (H) – drag on the image (hold Shift for a straight line)">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE7E6;" Style="{StaticResource IconText}"/>
-                                <TextBlock x:Name="HighlightToolLabel" Text="Highlight"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="CropToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="12,7"
-                                Margin="6,0,0,0" Click="CropToolButton_Click" ToolTip="Crop image (K) – drag a rectangle on the image">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE7A8;" Style="{StaticResource IconText}"/>
-                                <TextBlock x:Name="CropToolLabel" Text="Crop"/>
-                            </StackPanel>
-                        </Button>
-                        <StackPanel x:Name="ColorSwatches" Orientation="Horizontal" Margin="10,0,4,0" VerticalAlignment="Center"/>
-                        <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,4"/>
-                        <Button x:Name="SmallerButton" Style="{StaticResource IconButton}" Content="&#xE738;" Click="FontSmaller_Click" ToolTip="Smaller (text size / arrow thickness)"/>
-                        <TextBlock x:Name="FontSizeText" Width="28" TextAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="12" FontWeight="SemiBold" Text="24"/>
-                        <Button x:Name="LargerButton" Style="{StaticResource IconButton}" Content="&#xE710;" Click="FontLarger_Click" ToolTip="Larger (text size / arrow thickness)"/>
-                        <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,4"/>
-                        <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Content="&#xE7A7;" Click="Undo_Click" ToolTip="Undo last annotation (Ctrl+Z)"/>
-                        <Button x:Name="ClearButton" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="ClearText_Click" ToolTip="Delete selected annotation (Delete)"/>
-                        <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,4"/>
-                        <Button x:Name="ZoomOutButton" Style="{StaticResource IconButton}" Content="&#xE71F;" Click="ZoomOut_Click" ToolTip="Zoom out (Mouse wheel down)"/>
-                        <Button x:Name="ZoomResetButton" Style="{StaticResource IconButton}"
-                                FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold"
-                                MinWidth="46" Padding="6,5" Content="100%"
-                                Click="ZoomReset_Click" ToolTip="Mouse wheel to zoom • Click to reset to 100% (Ctrl+0)"/>
-                        <Button x:Name="ZoomInButton" Style="{StaticResource IconButton}" Content="&#xE8A3;" Click="ZoomIn_Click" ToolTip="Zoom in (Mouse wheel up)"/>
-                    </StackPanel>
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="TextToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Click="TextToolButton_Click" ToolTip="Add text (T) – then click on the image to type">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8D2;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="TextToolLabel" Text="Text"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ArrowToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="ArrowToolButton_Click" ToolTip="Add arrow (A) – then drag on the image">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72A;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="ArrowToolLabel" Text="Arrow"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="PenToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="PenToolButton_Click" ToolTip="Freehand pen (P) – drag on the image (hold Shift for a straight line)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="PenToolLabel" Text="Pen"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="HighlightToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="HighlightToolButton_Click" ToolTip="Highlight (H) – drag on the image (hold Shift for a straight line)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7E6;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="HighlightToolLabel" Text="Highlight"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BlurToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="BlurToolButton_Click" ToolTip="Blur sensitive area (B) – drag a rectangle on the image">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEB42;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="BlurToolLabel" Text="Blur"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EraserToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="EraserToolButton_Click" ToolTip="Eraser (E) – click or drag over annotations to erase">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE75C;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="EraserToolLabel" Text="Eraser"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="CropToolButton" Style="{StaticResource BaseButton}" Focusable="False" Padding="9,7"
+                                    Margin="4,0,0,0" Click="CropToolButton_Click" ToolTip="Crop image (K) – drag a rectangle on the image">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7A8;" Style="{StaticResource IconText}"/>
+                                    <TextBlock x:Name="CropToolLabel" Text="Crop"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel x:Name="ColorSwatches" Orientation="Horizontal" Margin="8,0,2,0" VerticalAlignment="Center"/>
+                            <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="5,4"/>
+                            <Button x:Name="SmallerButton" Style="{StaticResource IconButton}" Content="&#xE738;" Click="FontSmaller_Click" ToolTip="Smaller (text size / arrow thickness)"/>
+                            <TextBlock x:Name="FontSizeText" Width="26" TextAlignment="Center" VerticalAlignment="Center"
+                                       FontSize="12" FontWeight="SemiBold" Text="24"/>
+                            <Button x:Name="LargerButton" Style="{StaticResource IconButton}" Content="&#xE710;" Click="FontLarger_Click" ToolTip="Larger (text size / arrow thickness)"/>
+                            <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="5,4"/>
+                            <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Content="&#xE7A7;" Click="Undo_Click" ToolTip="Undo last annotation (Ctrl+Z)"/>
+                            <Button x:Name="ClearButton" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="ClearText_Click" ToolTip="Delete selected annotation (Delete)"/>
+                            <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="5,4"/>
+                            <Button x:Name="ZoomOutButton" Style="{StaticResource IconButton}" Content="&#xE71F;" Click="ZoomOut_Click" ToolTip="Zoom out (Mouse wheel down)"/>
+                            <Button x:Name="ZoomResetButton" Style="{StaticResource IconButton}"
+                                    FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold"
+                                    MinWidth="44" Padding="5,5" Content="100%"
+                                    Click="ZoomReset_Click" ToolTip="Mouse wheel to zoom • Click to reset to 100% (Ctrl+0)"/>
+                            <Button x:Name="ZoomInButton" Style="{StaticResource IconButton}" Content="&#xE8A3;" Click="ZoomIn_Click" ToolTip="Zoom in (Mouse wheel up)"/>
+                        </StackPanel>
+                    </Viewbox>
                 </Border>
 
                 <!-- Toast -->

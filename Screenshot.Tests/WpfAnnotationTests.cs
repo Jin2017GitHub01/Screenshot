@@ -16,20 +16,151 @@ public sealed class WpfAnnotationTests
         L10n.SupportedLanguages.Select(item => new object[] { item.Code, item.NativeName });
 
     [Fact]
-    public void ArrowAndHighlightThickness_ScaleMonotonically()
+    public void ArrowPenHighlightBlurAndEraserSizes_ScaleMonotonically()
     {
         double prevArrow = 0;
+        double prevPen = 0;
         double prevHighlight = 0;
+        int prevBlur = 0;
+        double prevEraser = 0;
         for (int i = 0; i <= 10; i++)
         {
             double arrow = MainWindow.ArrowThickness(i);
+            double pen = MainWindow.PenThickness(i);
             double highlight = MainWindow.HighlightThickness(i);
+            int blur = MainWindow.BlurRadius(i);
+            double eraser = MainWindow.EraserRadius(i);
             Assert.True(arrow >= prevArrow);
+            Assert.True(pen >= prevPen);
             Assert.True(highlight >= prevHighlight);
-            Assert.True(highlight > arrow);
+            Assert.True(blur >= prevBlur);
+            Assert.True(eraser >= prevEraser);
+            Assert.True(highlight > pen);
             prevArrow = arrow;
+            prevPen = pen;
             prevHighlight = highlight;
+            prevBlur = blur;
+            prevEraser = eraser;
         }
+    }
+
+    [Fact]
+    public void BlurAnnotation_BlursRegionAndSupportsSelectDeleteAndUndo()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                // High-contrast checkerboard so blurred region visibly differs from crisp original tiles
+                int w = 200, h = 120, stride = w * 4;
+                byte[] pixels = new byte[stride * h];
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        byte v = ((x / 4) % 2 == 0) ? (byte)255 : (byte)0;
+                        int idx = y * stride + x * 4;
+                        pixels[idx + 0] = v;
+                        pixels[idx + 1] = v;
+                        pixels[idx + 2] = v;
+                        pixels[idx + 3] = 255;
+                    }
+                }
+                var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+                bmp.Freeze();
+
+                window.SetCurrent(bmp);
+                window.AnnotationCanvas.Width = w;
+                window.AnnotationCanvas.Height = h;
+                window.AnnotationCanvas.Measure(new Size(w, h));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, w, h));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var blur = window.CreateBlur(new Rect(40, 20, 120, 80));
+                Assert.Single(window.AnnotationCanvas.Children);
+
+                window.AnnotationCanvas.Measure(new Size(w, h));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, w, h));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var output = window.GetOutputImage();
+                Assert.NotNull(output);
+
+                // Inside blurred region (100, 60) should be mid-gray instead of pure 0 or 255
+                byte[] center = ReadPixel(output!, 100, 60);
+                Assert.InRange(center[0], 90, 165);
+
+                // Outside blurred region (1, 1) should stay pure white (255)
+                byte[] corner = ReadPixel(output!, 1, 1);
+                Assert.Equal(255, corner[0]);
+
+                // Erase & Undo should remove and restore the blur box cleanly
+                Assert.Equal(1, window.EraseAt(new Point(100, 60)));
+                Assert.Empty(window.AnnotationCanvas.Children);
+                window.UndoLastAnnotation();
+                Assert.Single(window.AnnotationCanvas.Children);
+
+                // Select & Delete should remove the blur box
+                window.SelectBlur(blur);
+                Assert.True(window.DeleteSelectedOrLastAnnotation());
+                Assert.Empty(window.AnnotationCanvas.Children);
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Fact]
+    public void Eraser_ErasesTouchedAnnotationsAndSupportsUndo()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var bitmap = CreateSolidBitmap(300, 200, Colors.White);
+                window.SetCurrent(bitmap);
+                window.AnnotationCanvas.Width = 300;
+                window.AnnotationCanvas.Height = 200;
+                window.AnnotationCanvas.Measure(new Size(300, 200));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 300, 200));
+                window.AnnotationCanvas.UpdateLayout();
+
+                // Add a pen stroke at y = 40 and a highlight stroke at y = 140
+                var pen = window.CreatePen(new Point(20, 40));
+                var penPoints = (List<Point>)pen.Tag!.GetType().GetField("Points")!.GetValue(pen.Tag)!;
+                penPoints.Add(new Point(200, 40));
+                MainWindow.UpdatePenGeometry(pen);
+
+                var highlight = window.CreateHighlight(new Point(20, 140));
+                var hlPoints = (List<Point>)highlight.Tag!.GetType().GetField("Points")!.GetValue(highlight.Tag)!;
+                hlPoints.Add(new Point(200, 140));
+                MainWindow.UpdateHighlightGeometry(highlight);
+
+                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+
+                // Erasing in empty space (y = 95) removes nothing.
+                Assert.Equal(0, window.EraseAt(new Point(100, 95)));
+                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+
+                // Erasing on the pen stroke (y = 40) removes only the pen stroke.
+                Assert.Equal(1, window.EraseAt(new Point(100, 40)));
+                Assert.Single(window.AnnotationCanvas.Children);
+                Assert.Contains(highlight, window.AnnotationCanvas.Children.Cast<UIElement>());
+
+                // Undo restores the erased pen stroke.
+                window.UndoLastAnnotation();
+                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+                Assert.Contains(pen, window.AnnotationCanvas.Children.Cast<UIElement>());
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
     }
 
     [Fact]
@@ -44,11 +175,19 @@ public sealed class WpfAnnotationTests
                 window.SetCurrent(bitmap);
 
                 var arrow = window.CreateArrow(new Point(20, 20));
+                var pen = window.CreatePen(new Point(30, 40));
                 var highlight = window.CreateHighlight(new Point(40, 60));
-                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+                Assert.Equal(3, window.AnnotationCanvas.Children.Count);
 
                 // Select and delete the highlight individually.
                 window.SelectHighlight(highlight);
+                Assert.True(window.DeleteSelectedOrLastAnnotation());
+                Assert.Equal(2, window.AnnotationCanvas.Children.Count);
+                Assert.Contains(arrow, window.AnnotationCanvas.Children.Cast<UIElement>());
+                Assert.Contains(pen, window.AnnotationCanvas.Children.Cast<UIElement>());
+
+                // Select and delete the pen stroke individually.
+                window.SelectPen(pen);
                 Assert.True(window.DeleteSelectedOrLastAnnotation());
                 Assert.Single(window.AnnotationCanvas.Children);
                 Assert.Contains(arrow, window.AnnotationCanvas.Children.Cast<UIElement>());
@@ -56,6 +195,55 @@ public sealed class WpfAnnotationTests
                 // Undo removes the remaining arrow.
                 window.UndoLastAnnotation();
                 Assert.Empty(window.AnnotationCanvas.Children);
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Fact]
+    public void GetOutputImage_BurnsPenStrokeIntoBitmapPixels()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var bitmap = CreateSolidBitmap(200, 120, Colors.White);
+                window.SetCurrent(bitmap);
+
+                window.AnnotationCanvas.Width = 200;
+                window.AnnotationCanvas.Height = 120;
+                window.AnnotationCanvas.Measure(new Size(200, 120));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 200, 120));
+                window.AnnotationCanvas.UpdateLayout();
+
+                // Draw a solid horizontal pen stroke across the center (y = 60).
+                var pen = window.CreatePen(new Point(20, 60));
+                var tag = pen.Tag!;
+                var points = (List<Point>)tag.GetType().GetField("Points")!.GetValue(tag)!;
+                points.Add(new Point(180, 60));
+                MainWindow.UpdatePenGeometry(pen);
+
+                window.AnnotationCanvas.Measure(new Size(200, 120));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, 200, 120));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var output = window.GetOutputImage();
+                Assert.NotNull(output);
+                Assert.Equal(200, output!.PixelWidth);
+                Assert.Equal(120, output.PixelHeight);
+
+                byte[] corner = ReadPixel(output, 5, 5);
+                Assert.Equal(255, corner[0]);
+                Assert.Equal(255, corner[1]);
+                Assert.Equal(255, corner[2]);
+
+                byte[] center = ReadPixel(output, 100, 60);
+                Assert.True(center[0] < 200 || center[1] < 200 || center[2] < 200,
+                    $"Expected pen stroke pixel to differ strongly from white, got B={center[0]}, G={center[1]}, R={center[2]}.");
             }
             finally
             {
@@ -140,7 +328,10 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(L10n.EmptyTitle, window.EmptyTitleText.Text);
                 Assert.Equal(L10n.ToolText, window.TextToolLabel.Text);
                 Assert.Equal(L10n.ToolArrow, window.ArrowToolLabel.Text);
+                Assert.Equal(L10n.ToolPen, window.PenToolLabel.Text);
                 Assert.Equal(L10n.ToolHighlight, window.HighlightToolLabel.Text);
+                Assert.Equal(L10n.ToolBlur, window.BlurToolLabel.Text);
+                Assert.Equal(L10n.ToolEraser, window.EraserToolLabel.Text);
                 Assert.Equal(L10n.ToolCrop, window.CropToolLabel.Text);
                 Assert.Equal(L10n.Copy, window.CopyLabel.Text);
                 Assert.Equal(L10n.SaveAs, window.SaveLabel.Text);
@@ -150,23 +341,38 @@ public sealed class WpfAnnotationTests
                 var emptySnap = RenderWindowContentToBitmap(window, 980, 620);
                 ScreenCaptureTests.SavePng(emptySnap, emptyFile);
 
-                // 3. Load sample capture, add Highlight, Arrow, and localized Text label, then capture MainWindow screenshot
+                // 3. Load sample capture, add Highlight, Arrow, Pen, and localized Text label, then capture MainWindow screenshot
                 var sampleBmp = CreateCheckerGradientBitmap(640, 360);
                 window.SetCurrent(sampleBmp);
+                window.AnnotationCanvas.Width = 640;
+                window.AnnotationCanvas.Height = 360;
                 window.AnnotationCanvas.Measure(new Size(640, 360));
                 window.AnnotationCanvas.Arrange(new Rect(0, 0, 640, 360));
                 window.AnnotationCanvas.UpdateLayout();
 
                 var highlight = window.CreateHighlight(new Point(80, 140));
                 var hTag = highlight.Tag!;
+                hTag.GetType().GetField("Color")!.SetValue(hTag, Color.FromRgb(0xFA, 0xCC, 0x15));
+                highlight.Stroke = new SolidColorBrush(Color.FromRgb(0xFA, 0xCC, 0x15));
                 var points = (List<Point>)hTag.GetType().GetField("Points")!.GetValue(hTag)!;
-                points.Add(new Point(460, 140));
+                points.Add(new Point(480, 140));
                 MainWindow.UpdateHighlightGeometry(highlight);
 
                 var arrow = window.CreateArrow(new Point(130, 265));
                 var aTag = arrow.Tag!;
                 aTag.GetType().GetField("End")!.SetValue(aTag, new Point(350, 170));
                 MainWindow.UpdateArrowGeometry(arrow);
+
+                var pen = window.CreatePen(new Point(410, 250));
+                var pTag = pen.Tag!;
+                pTag.GetType().GetField("Color")!.SetValue(pTag, Color.FromRgb(0x3B, 0x82, 0xF6));
+                pen.Stroke = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
+                var pPoints = (List<Point>)pTag.GetType().GetField("Points")!.GetValue(pTag)!;
+                pPoints.Add(new Point(445, 220));
+                pPoints.Add(new Point(485, 260));
+                pPoints.Add(new Point(530, 215));
+                pPoints.Add(new Point(570, 245));
+                MainWindow.UpdatePenGeometry(pen);
 
                 var textLabel = new TextBlock
                 {
