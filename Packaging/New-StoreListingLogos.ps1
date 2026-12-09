@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Generates high-resolution Microsoft Store Partner Center listing logos
   (1:1 Box art, 9:16 Poster art, and Windows 10/11 App tile icons 300/150/71)
