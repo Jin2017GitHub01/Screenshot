@@ -17,14 +17,19 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        bool silentStart = StartupManager.IsLaunchedAtStartup(e.Args);
+
         // Only one instance (one tray icon) at a time.
         _singleInstance = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
         if (!createdNew)
         {
             _singleInstance.Dispose();
             _singleInstance = null;
-            MessageBox.Show(L10n.AlreadyRunningMessage, "Capture Everything",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!silentStart)
+            {
+                MessageBox.Show(L10n.AlreadyRunningMessage, "Capture Everything",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
             Shutdown();
             return;
         }
@@ -69,7 +74,10 @@ public partial class App : Application
             }
         };
 
-        _main.Show();
+        // When launched at Windows sign-in, stay quietly in the system tray
+        // so Print Screen and tray capture are immediately ready without a popup window.
+        if (!silentStart)
+            _main.Show();
     }
 
     private async void ExitApp()

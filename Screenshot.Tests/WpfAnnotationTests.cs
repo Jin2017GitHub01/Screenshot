@@ -439,13 +439,15 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(L10n.SettingsTitle, settings.HeaderTitle.Text);
                 Assert.Equal(L10n.SettingsShortcutHeader, settings.ShortcutHeaderText.Text);
                 Assert.Equal(L10n.SettingsPrintScreenLabel, settings.PrintScreenLabelText.Text);
+                Assert.Equal(L10n.SettingsStartupHeader, settings.StartupHeaderText.Text);
+                Assert.Equal(L10n.SettingsStartupLabel, settings.StartupLabelText.Text);
                 Assert.Equal(L10n.SettingsTrayHeader, settings.TrayHeaderText.Text);
                 Assert.Equal(L10n.SettingsOpenTaskbarSettings, settings.OpenTaskbarSettingsButtonText.Text);
                 Assert.Equal(L10n.SettingsLanguageHeader, settings.LangHeaderText.Text);
                 Assert.Equal(L10n.SettingsClose, settings.CloseButton.Content);
 
                 string settingsFile = Path.Combine(code, "3_settings.png");
-                var settingsSnap = RenderWindowContentToBitmap(settings, 460, 660);
+                var settingsSnap = RenderWindowContentToBitmap(settings, 460, 760);
                 ScreenCaptureTests.SavePng(settingsSnap, settingsFile);
                 settings.Close();
 

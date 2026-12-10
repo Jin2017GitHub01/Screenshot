@@ -1510,6 +1510,76 @@ internal static class L10n
         de: "Wenn deaktiviert, öffnet die Druck-Taste das Windows-Snipping Tool.",
         pt: "Quando desativado, pressionar Print Screen usa a Ferramenta de Captura do Windows.");
 
+    public static string SettingsStartupHeader => Get(
+        en: "Startup",
+        ko: "시작 프로그램",
+        ja: "スタートアップ",
+        zhHans: "开机启动",
+        zhHant: "開機啟動",
+        hi: "स्टार्टअप",
+        ur: "اسٹارٹ اپ",
+        ru: "Автозапуск",
+        es: "Inicio",
+        fr: "Démarrage",
+        de: "Autostart",
+        pt: "Inicialização");
+
+    public static string SettingsStartupLabel => Get(
+        en: "Start with Windows",
+        ko: "Windows 시작 시 자동 실행",
+        ja: "Windows の起動時に自動実行",
+        zhHans: "随 Windows 启动",
+        zhHant: "隨 Windows 啟動",
+        hi: "Windows के साथ प्रारंभ करें",
+        ur: "Windows کے ساتھ خودکار شروع کریں",
+        ru: "Запускать вместе с Windows",
+        es: "Iniciar con Windows",
+        fr: "Lancer au démarrage de Windows",
+        de: "Mit Windows starten",
+        pt: "Iniciar com o Windows");
+
+    public static string SettingsStartupDesc => Get(
+        en: "Launch quietly in the system tray when Windows starts so Print Screen is always ready.",
+        ko: "Windows 시작 시 시스템 트레이에서 조용히 실행되어 Print Screen 키를 바로 사용할 수 있습니다.",
+        ja: "Windows 起動時にシステムトレイで静かに起動し、Print Screen キーをすぐに使えるようにします。",
+        zhHans: "Windows 启动时在系统托盘静默运行，随时使用 Print Screen 截图。",
+        zhHant: "Windows 啟動時在系統匣靜默執行，隨時使用 Print Screen 截圖。",
+        hi: "Windows शुरू होने पर सिस्टम ट्रे में चुपचाप चालू हो, ताकि Print Screen हमेशा तैयार रहे।",
+        ur: "Windows شروع ہونے پر سسٹم ٹرے میں خاموشی سے چلے تاکہ Print Screen ہمیشہ تیار رہے۔",
+        ru: "Тихий запуск в системном трее при входе в Windows, чтобы Print Screen всегда был готов.",
+        es: "Se inicia en segundo plano en la bandeja del sistema para que Impr Pant esté siempre listo.",
+        fr: "Se lance discrètement dans la barre d’état au démarrage pour garder Impr. écran prêt.",
+        de: "Startet leise im System-Tray mit Windows, sodass die Druck-Taste sofort bereit ist.",
+        pt: "Inicia silenciosamente na bandeja do sistema com o Windows para o Print Screen ficar sempre pronto.");
+
+    public static string SettingsStartupDisabledByUser => Get(
+        en: "Disabled in Windows Startup settings. Click here to open Startup Apps.",
+        ko: "Windows 시작 앱 설정에서 비활성화되어 있습니다. 클릭하여 시작 앱 설정을 여세요.",
+        ja: "Windows のスタートアップ設定で無効になっています。クリックして設定を開いてください。",
+        zhHans: "已在 Windows 启动应用设置中禁用。点击此处打开启动应用设置。",
+        zhHant: "已在 Windows 啟動應用程式設定中停用。點擊此處開啟啟動應用程式設定。",
+        hi: "Windows स्टार्टअप सेटिंग्स में अक्षम है। स्टार्टअप ऐप्स खोलने के लिए यहाँ क्लिक करें।",
+        ur: "Windows اسٹارٹ اپ سیٹنگز میں غیر فعال ہے۔ اسٹارٹ اپ ایپس کھولنے کے لیے یہاں کلک کریں۔",
+        ru: "Отключено в параметрах автозагрузки Windows. Нажмите, чтобы открыть настройки.",
+        es: "Desactivado en la configuración de inicio de Windows. Haz clic para abrir Aplicaciones de inicio.",
+        fr: "Désactivé dans les paramètres de démarrage Windows. Cliquez ici pour les ouvrir.",
+        de: "In den Windows-Autostart-Einstellungen deaktiviert. Klicken Sie hier, um sie zu öffnen.",
+        pt: "Desativado nas configurações de inicialização do Windows. Clique aqui para abrir.");
+
+    public static string SettingsStartupDisabledByPolicy => Get(
+        en: "Startup is disabled by your organization’s policy.",
+        ko: "조직 정책에 의해 자동 실행이 비활성화되어 있습니다.",
+        ja: "組織のポリシーによりスタートアップが無効になっています。",
+        zhHans: "组织策略已禁用开机启动。",
+        zhHant: "組織原則已停用開機啟動。",
+        hi: "आपके संगठन की नीति द्वारा स्टार्टअप अक्षम किया गया है।",
+        ur: "آپ کے ادارے کی پالیسی کے تحت اسٹارٹ اپ غیر فعال ہے۔",
+        ru: "Автозапуск отключён политикой вашей организации.",
+        es: "El inicio automático está desactivado por la directiva de tu organización.",
+        fr: "Le démarrage automatique est désactivé par la stratégie de votre organisation.",
+        de: "Der Autostart wurde durch eine Richtlinie Ihrer Organisation deaktiviert.",
+        pt: "A inicialização está desativada pela política da sua organização.");
+
     public static string SettingsTrayHeader => Get(
         en: "System Tray Icon",
         ko: "시스템 트레이 아이콘",

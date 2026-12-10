@@ -9,12 +9,16 @@ namespace Screenshot;
 public partial class SettingsWindow : Window
 {
     private readonly List<(AppLanguage Language, Button Button, TextBlock Check)> _languageButtons = [];
+    private StartupStatus _startupStatus = StartupStatus.Disabled;
+    private bool _startupBusy;
 
     public SettingsWindow()
     {
         InitializeComponent();
         BuildLanguageButtons();
         SourceInitialized += (_, _) => NativeMethods.ApplyDarkTitleBar(this);
+        Loaded += async (_, _) => await RefreshStartupStatusAsync();
+        Activated += async (_, _) => await RefreshStartupStatusAsync();
         Closed += (_, _) =>
         {
             L10n.LanguageChanged -= OnLanguageChanged;
@@ -24,6 +28,7 @@ public partial class SettingsWindow : Window
         L10n.PrintScreenKeyChanged += OnPrintScreenKeyChanged;
         ApplyLanguage();
         ApplyPrintScreenState();
+        ApplyStartupState();
     }
 
     private void BuildLanguageButtons()
@@ -86,6 +91,9 @@ public partial class SettingsWindow : Window
         ShortcutHeaderText.Text = L10n.SettingsShortcutHeader;
         PrintScreenLabelText.Text = L10n.SettingsPrintScreenLabel;
         PrintScreenDescText.Text = L10n.SettingsPrintScreenDesc;
+        StartupHeaderText.Text = L10n.SettingsStartupHeader;
+        StartupLabelText.Text = L10n.SettingsStartupLabel;
+        ApplyStartupDescription();
         TrayHeaderText.Text = L10n.SettingsTrayHeader;
         TrayDescText.Text = L10n.SettingsTrayDesc;
         OpenTaskbarSettingsButtonText.Text = L10n.SettingsOpenTaskbarSettings;
@@ -116,6 +124,67 @@ public partial class SettingsWindow : Window
 
     private void PrintScreenToggleButton_Click(object sender, RoutedEventArgs e) =>
         L10n.SetUsePrintScreenKey(!L10n.UsePrintScreenKey);
+
+    private async Task RefreshStartupStatusAsync()
+    {
+        if (_startupBusy) return;
+        _startupStatus = await StartupManager.GetStatusAsync();
+        ApplyStartupState();
+    }
+
+    private void ApplyStartupState()
+    {
+        bool enabled = _startupStatus == StartupStatus.Enabled;
+        if (enabled)
+        {
+            StartupCheckBox.Background = (Brush)FindResource("AccentSolidBrush");
+            StartupCheckIcon.HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        else
+        {
+            StartupCheckBox.Background = (Brush)FindResource("StrokeBrush");
+            StartupCheckIcon.HorizontalAlignment = HorizontalAlignment.Left;
+        }
+
+        bool disabledByPolicy = _startupStatus is StartupStatus.DisabledByPolicy or StartupStatus.Unavailable;
+        StartupToggleButton.IsEnabled = !_startupBusy && !disabledByPolicy;
+        StartupCheckBox.Opacity = disabledByPolicy ? 0.45 : 1.0;
+        ApplyStartupDescription();
+    }
+
+    private void ApplyStartupDescription()
+    {
+        StartupDescText.Text = _startupStatus switch
+        {
+            StartupStatus.DisabledByUser => L10n.SettingsStartupDisabledByUser,
+            StartupStatus.DisabledByPolicy => L10n.SettingsStartupDisabledByPolicy,
+            _ => L10n.SettingsStartupDesc
+        };
+    }
+
+    private async void StartupToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_startupBusy) return;
+
+        if (_startupStatus == StartupStatus.DisabledByUser)
+        {
+            StartupManager.OpenWindowsStartupSettings();
+            return;
+        }
+
+        _startupBusy = true;
+        StartupToggleButton.IsEnabled = false;
+        try
+        {
+            bool wantEnable = _startupStatus != StartupStatus.Enabled;
+            _startupStatus = await StartupManager.SetEnabledAsync(wantEnable);
+        }
+        finally
+        {
+            _startupBusy = false;
+            ApplyStartupState();
+        }
+    }
 
     private void OpenTaskbarSettingsButton_Click(object sender, RoutedEventArgs e)
     {
