@@ -609,7 +609,7 @@ internal static class L10n
 
     public static string ToolBlurTip => Get(
         en: "Blur sensitive area (B) – drag a rectangle on the image",
-        ko: "블러/모자이크 (B) – 이미지에서 가릴 영역을 드래그하세요",
+        ko: "블러 (B) – 이미지에서 흐리게 가릴 영역을 드래그하세요",
         ja: "ぼかし (B) – 画像上で隠したい範囲をドラッグ",
         zhHans: "模糊打码 (B) – 在图像上拖动选择要模糊的区域",
         zhHant: "模糊遮罩 (B) – 在圖片上拖曳選取要模糊的區域",
@@ -620,6 +620,62 @@ internal static class L10n
         fr: "Flouter (B) – tracez un rectangle sur la zone à masquer",
         de: "Weichzeichnen (B) – ziehen Sie ein Rechteck über den Bereich",
         pt: "Desfocar (B) – arraste um retângulo na imagem para ocultar");
+
+    public static string ToolMosaic => Get(
+        en: "Mosaic",
+        ko: "모자이크",
+        ja: "モザイク",
+        zhHans: "马赛克",
+        zhHant: "馬賽克",
+        hi: "मोज़ेक",
+        ur: "موزیک",
+        ru: "Мозаика",
+        es: "Mosaico",
+        fr: "Mosaïque",
+        de: "Mosaik",
+        pt: "Mosaico");
+
+    public static string ToolMosaicTip => Get(
+        en: "Mosaic / pixelate sensitive area (M) – drag a rectangle on the image",
+        ko: "모자이크 (M) – 이미지에서 모자이크 처리할 영역을 드래그하세요",
+        ja: "モザイク (M) – 画像上で隠したい範囲をドラッグ",
+        zhHans: "马赛克 (M) – 在图像上拖动选择要打码的区域",
+        zhHant: "馬賽克 (M) – 在圖片上拖曳選取要馬賽克處理的區域",
+        hi: "मोज़ेक (M) – पिक्सेलेट करने के लिए छवि पर क्षेत्र ड्रैग करें",
+        ur: "موزیک (M) – چھپانے کے لیے تصویر پر حصہ ڈریگ کریں",
+        ru: "Мозаика (M) – выделите область для пикселизации",
+        es: "Mosaico (M) – arrastra un rectángulo para pixelar información",
+        fr: "Mosaïque (M) – tracez un rectangle sur la zone à pixeliser",
+        de: "Mosaik (M) – ziehen Sie ein Rechteck zum Verpixeln",
+        pt: "Mosaico (M) – arraste um retângulo para pixelizar a área");
+
+    public static string ToolStrengthLabel => Get(
+        en: "Strength",
+        ko: "강도",
+        ja: "強さ",
+        zhHans: "强度",
+        zhHant: "強度",
+        hi: "तीव्रता",
+        ur: "شدت",
+        ru: "Сила",
+        es: "Intensidad",
+        fr: "Intensité",
+        de: "Stärke",
+        pt: "Intensidade");
+
+    public static string ToolStrengthTip => Get(
+        en: "Adjust blur / mosaic strength (1–10)",
+        ko: "블러 / 모자이크 강도 조절 (1–10)",
+        ja: "ぼかし・モザイクの強さを調整 (1–10)",
+        zhHans: "调整模糊 / 马赛克强度 (1–10)",
+        zhHant: "調整模糊 / 馬賽克強度 (1–10)",
+        hi: "ब्लर / मोज़ेक की तीव्रता समायोजित करें (1–10)",
+        ur: "دھندلاپن / موزیک کی شدت ترتیب دیں (1–10)",
+        ru: "Настройка силы размытия / мозаики (1–10)",
+        es: "Ajustar intensidad de desenfoque / mosaico (1–10)",
+        fr: "Ajuster l’intensité du flou / de la mosaïque (1–10)",
+        de: "Stärke für Weichzeichnen / Mosaik anpassen (1–10)",
+        pt: "Ajustar intensidade do desfoque / mosaico (1–10)");
 
     public static string ToolEraser => Get(
         en: "Eraser",
@@ -972,6 +1028,20 @@ internal static class L10n
         fr: "Tracez un rectangle sur l’image pour le flouter",
         de: "Ziehen Sie ein Rechteck auf dem Bild zum Weichzeichnen",
         pt: "Arraste um retângulo na imagem para desfocá-lo");
+
+    public static string ToastMosaicHint => Get(
+        en: "Drag a rectangle on the image to pixelate it",
+        ko: "이미지에서 모자이크 처리할 영역을 드래그하세요",
+        ja: "モザイクをかけたい範囲を画像上でドラッグしてください",
+        zhHans: "在图像上拖动矩形区域添加马赛克",
+        zhHant: "在圖片上拖曳矩形區域加上馬賽克",
+        hi: "मोज़ेक करने के लिए छवि पर एक आयत ड्रैग करें",
+        ur: "موزیک لگانے کے لیے تصویر پر مستطیل ڈریگ کریں",
+        ru: "Выделите прямоугольную область для мозаики",
+        es: "Arrastra un rectángulo sobre la imagen para pixelarlo",
+        fr: "Tracez un rectangle sur l’image pour la pixeliser",
+        de: "Ziehen Sie ein Rechteck auf dem Bild zum Verpixeln",
+        pt: "Arraste um retângulo na imagem para aplicar mosaico");
 
     public static string ToastEraserHint => Get(
         en: "Click or drag over annotations to erase them (Ctrl+Z to undo)",
@@ -1621,6 +1691,202 @@ internal static class L10n
         fr: "Ouvrir les paramètres de la barre des tâches",
         de: "Taskleisteneinstellungen öffnen",
         pt: "Abrir configurações da barra de tarefas");
+
+    public static string SettingsUpdateHeader => Get(
+        en: "Updates",
+        ko: "업데이트",
+        ja: "アップデート",
+        zhHans: "软件更新",
+        zhHant: "軟體更新",
+        hi: "अपडेट",
+        ur: "اپ ڈیٹس",
+        ru: "Обновления",
+        es: "Actualizaciones",
+        fr: "Mises à jour",
+        de: "Updates",
+        pt: "Atualizações");
+
+    public static string SettingsCurrentVersion(string version) => Get(
+        en: $"Current version: {version}",
+        ko: $"현재 버전: {version}",
+        ja: $"現在のバージョン: {version}",
+        zhHans: $"当前版本：{version}",
+        zhHant: $"目前版本：{version}",
+        hi: $"वर्तमान संस्करण: {version}",
+        ur: $"موجودہ ورژن: {version}",
+        ru: $"Текущая версия: {version}",
+        es: $"Versión actual: {version}",
+        fr: $"Version actuelle : {version}",
+        de: $"Aktuelle Version: {version}",
+        pt: $"Versão atual: {version}");
+
+    public static string SettingsUpdateIdle => Get(
+        en: "Check if a newer version is available.",
+        ko: "현재 버전이 최신 버전인지 확인합니다.",
+        ja: "最新バージョンがあるか確認します。",
+        zhHans: "检查是否有可用的最新版本。",
+        zhHant: "檢查是否有可用的最新版本。",
+        hi: "जाँचें कि कोई नया संस्करण उपलब्ध है या नहीं।",
+        ur: "چیک کریں کہ آیا نیا ورژن دستیاب ہے۔",
+        ru: "Проверьте наличие новой версии.",
+        es: "Comprueba si hay una versión más reciente disponible.",
+        fr: "Vérifiez si une version plus récente est disponible.",
+        de: "Prüfen Sie, ob eine neuere Version verfügbar ist.",
+        pt: "Verifique se há uma versão mais recente disponível.");
+
+    public static string SettingsUpdateChecking => Get(
+        en: "Checking for updates…",
+        ko: "최신 버전 확인 중…",
+        ja: "アップデートを確認中…",
+        zhHans: "正在检查更新…",
+        zhHant: "正在檢查更新…",
+        hi: "अपडेट की जाँच हो रही है…",
+        ur: "اپ ڈیٹس چیک کی جا رہی ہیں…",
+        ru: "Проверка обновлений…",
+        es: "Buscando actualizaciones…",
+        fr: "Recherche de mises à jour…",
+        de: "Suche nach Updates…",
+        pt: "Verificando atualizações…");
+
+    public static string SettingsUpdateUpToDate => Get(
+        en: "You’re using the latest version.",
+        ko: "현재 가장 최신 버전입니다.",
+        ja: "最新バージョンを使用しています。",
+        zhHans: "当前已是最新版本。",
+        zhHant: "目前已是最新版本。",
+        hi: "आप नवीनतम संस्करण का उपयोग कर रहे हैं।",
+        ur: "آپ تازہ ترین ورژن استعمال کر رہے ہیں۔",
+        ru: "У вас установлена последняя версия.",
+        es: "Estás usando la última versión.",
+        fr: "Vous utilisez la dernière version.",
+        de: "Sie verwenden die neueste Version.",
+        pt: "Você está usando a versão mais recente.");
+
+    public static string SettingsUpdateAvailable => Get(
+        en: "A new update is available.",
+        ko: "새로운 업데이트가 있습니다.",
+        ja: "新しいアップデートがあります。",
+        zhHans: "发现新版本可供更新。",
+        zhHant: "發現新版本可供更新。",
+        hi: "एक नया अपडेट उपलब्ध है।",
+        ur: "نئی اپ ڈیٹ دستیاب ہے۔",
+        ru: "Доступно новое обновление.",
+        es: "Hay una nueva actualización disponible.",
+        fr: "Une nouvelle mise à jour est disponible.",
+        de: "Ein neues Update ist verfügbar.",
+        pt: "Uma nova atualização está disponível.");
+
+    public static string SettingsUpdateAvailableVersion(string version) => Get(
+        en: $"Version {version} is available.",
+        ko: $"최신 버전({version})으로 업데이트할 수 있습니다.",
+        ja: $"新しいバージョン（{version}）が利用可能です。",
+        zhHans: $"发现新版本 {version}。",
+        zhHant: $"發現新版本 {version}。",
+        hi: $"संस्करण {version} उपलब्ध है।",
+        ur: $"ورژن {version} دستیاب ہے۔",
+        ru: $"Доступна версия {version}.",
+        es: $"La versión {version} está disponible.",
+        fr: $"La version {version} est disponible.",
+        de: $"Version {version} ist verfügbar.",
+        pt: $"A versão {version} está disponível.");
+
+    public static string SettingsUpdateInstalling => Get(
+        en: "Downloading and installing update…",
+        ko: "업데이트 다운로드 및 설치 중…",
+        ja: "アップデートをダウンロードしてインストール中…",
+        zhHans: "正在下载并安装更新…",
+        zhHant: "正在下載並安裝更新…",
+        hi: "अपडेट डाउनलोड और इंस्टॉल हो रहा है…",
+        ur: "اپ ڈیٹ ڈاؤن لوڈ اور انسٹال ہو رہی ہے…",
+        ru: "Загрузка и установка обновления…",
+        es: "Descargando e instalando actualización…",
+        fr: "Téléchargement et installation de la mise à jour…",
+        de: "Update wird heruntergeladen und installiert…",
+        pt: "Baixando e instalando atualização…");
+
+    public static string SettingsUpdateStoreHint => Get(
+        en: "Open Microsoft Store to check for the latest update.",
+        ko: "Microsoft Store에서 최신 버전을 확인하고 업데이트할 수 있습니다.",
+        ja: "Microsoft Store で最新のアップデートを確認できます。",
+        zhHans: "请在 Microsoft Store 中检查并安装最新版本。",
+        zhHant: "請在 Microsoft Store 中檢查並安裝最新版本。",
+        hi: "नवीनतम अपडेट के लिए Microsoft Store खोलें।",
+        ur: "تازہ ترین اپ ڈیٹ کے لیے Microsoft Store کھولیں۔",
+        ru: "Откройте Microsoft Store для проверки обновлений.",
+        es: "Abre Microsoft Store para buscar la última actualización.",
+        fr: "Ouvrez le Microsoft Store pour vérifier les mises à jour.",
+        de: "Öffnen Sie den Microsoft Store, um nach Updates zu suchen.",
+        pt: "Abra a Microsoft Store para verificar atualizações.");
+
+    public static string SettingsUpdateFailed => Get(
+        en: "Couldn’t check right now. Try again or open Microsoft Store.",
+        ko: "업데이트를 확인하지 못했습니다. 다시 시도하거나 Store에서 확인하세요.",
+        ja: "確認できませんでした。再試行するか Store で確認してください。",
+        zhHans: "暂时无法检查更新，请重试或前往 Microsoft Store。",
+        zhHant: "暫時無法檢查更新，請重試或前往 Microsoft Store。",
+        hi: "अभी जाँच नहीं हो सकी। पुनः प्रयास करें या Microsoft Store खोलें।",
+        ur: "ابھی چیک نہیں ہو سکا۔ دوبارہ کوشش کریں یا Microsoft Store کھولیں۔",
+        ru: "Не удалось проверить. Повторите попытку или откройте Store.",
+        es: "No se pudo comprobar ahora. Reintenta o abre Microsoft Store.",
+        fr: "Impossible de vérifier maintenant. Réessayez ou ouvrez le Store.",
+        de: "Prüfung fehlgeschlagen. Bitte erneut versuchen oder Store öffnen.",
+        pt: "Não foi possível verificar agora. Tente novamente ou abra a Store.");
+
+    public static string SettingsCheckUpdateButton => Get(
+        en: "Check for Updates",
+        ko: "업데이트 확인",
+        ja: "アップデート確認",
+        zhHans: "检查更新",
+        zhHant: "檢查更新",
+        hi: "अपडेट जाँचें",
+        ur: "اپ ڈیٹ چیک کریں",
+        ru: "Проверить",
+        es: "Buscar",
+        fr: "Vérifier",
+        de: "Prüfen",
+        pt: "Verificar");
+
+    public static string SettingsUpdateNowButton => Get(
+        en: "Update Now",
+        ko: "지금 업데이트",
+        ja: "今すぐ更新",
+        zhHans: "立即更新",
+        zhHant: "立即更新",
+        hi: "अभी अपडेट करें",
+        ur: "ابھی اپ ڈیٹ کریں",
+        ru: "Обновить",
+        es: "Actualizar",
+        fr: "Mettre à jour",
+        de: "Aktualisieren",
+        pt: "Atualizar");
+
+    public static string SettingsOpenStoreButton => Get(
+        en: "Open Store",
+        ko: "Store 열기",
+        ja: "Store を開く",
+        zhHans: "打开商店",
+        zhHant: "開啟商店",
+        hi: "स्टोर खोलें",
+        ur: "اسٹور کھولیں",
+        ru: "Открыть Store",
+        es: "Abrir Store",
+        fr: "Ouvrir le Store",
+        de: "Store öffnen",
+        pt: "Abrir Store");
+
+    public static string MainUpdateAvailableTip => Get(
+        en: "Setting • Update available",
+        ko: "설정 • 새 업데이트 있음",
+        ja: "設定 • アップデートあり",
+        zhHans: "设置 • 有可用更新",
+        zhHant: "設定 • 有可用更新",
+        hi: "सेटिंग्स • अपडेट उपलब्ध है",
+        ur: "ترتیبات • اپ ڈیٹ دستیاب ہے",
+        ru: "Настройки • Доступно обновление",
+        es: "Configuración • Actualización disponible",
+        fr: "Paramètres • Mise à jour disponible",
+        de: "Einstellungen • Update verfügbar",
+        pt: "Configurações • Atualização disponível");
 
     public static string SettingsClose => Get(
         en: "Close",

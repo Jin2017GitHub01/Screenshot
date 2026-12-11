@@ -22,6 +22,7 @@ public sealed class WpfAnnotationTests
         double prevPen = 0;
         double prevHighlight = 0;
         int prevBlur = 0;
+        int prevMosaic = 0;
         double prevEraser = 0;
         for (int i = 0; i <= 10; i++)
         {
@@ -29,17 +30,20 @@ public sealed class WpfAnnotationTests
             double pen = MainWindow.PenThickness(i);
             double highlight = MainWindow.HighlightThickness(i);
             int blur = MainWindow.BlurRadius(i);
+            int mosaic = MainWindow.MosaicBlockSize(i);
             double eraser = MainWindow.EraserRadius(i);
             Assert.True(arrow >= prevArrow);
             Assert.True(pen >= prevPen);
             Assert.True(highlight >= prevHighlight);
             Assert.True(blur >= prevBlur);
+            Assert.True(mosaic >= prevMosaic);
             Assert.True(eraser >= prevEraser);
             Assert.True(highlight > pen);
             prevArrow = arrow;
             prevPen = pen;
             prevHighlight = highlight;
             prevBlur = blur;
+            prevMosaic = mosaic;
             prevEraser = eraser;
         }
     }
@@ -346,6 +350,201 @@ public sealed class WpfAnnotationTests
         });
     }
 
+    [Fact]
+    public void CreateMosaic_PixelatesSelectedRegionAndSupportsEraseUndo()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                // High-contrast 2px vertical black/white stripes
+                const int width = 160;
+                const int height = 100;
+                int stride = width * 4;
+                byte[] pixels = new byte[stride * height];
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        byte v = ((x / 2) % 2 == 0) ? (byte)255 : (byte)0;
+                        int i = y * stride + x * 4;
+                        pixels[i + 0] = v;
+                        pixels[i + 1] = v;
+                        pixels[i + 2] = v;
+                        pixels[i + 3] = 255;
+                    }
+                }
+                var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+                bitmap.Freeze();
+
+                window.SetCurrent(bitmap);
+                window.AnnotationCanvas.Width = width;
+                window.AnnotationCanvas.Height = height;
+                window.AnnotationCanvas.Measure(new Size(width, height));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, width, height));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var mosaic = window.CreateMosaic(new Rect(30, 20, 100, 60));
+                Assert.Single(window.AnnotationCanvas.Children);
+
+                window.AnnotationCanvas.Measure(new Size(width, height));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, width, height));
+                window.AnnotationCanvas.UpdateLayout();
+
+                var output = window.GetOutputImage();
+                Assert.NotNull(output);
+
+                // Outside mosaic: pure stripe value (0 or 255)
+                byte[] outside = ReadPixel(output!, 4, 4);
+                Assert.True(outside[0] == 0 || outside[0] == 255);
+
+                // Inside mosaic: averaged gray midtone across block
+                byte[] inside = ReadPixel(output, 80, 50);
+                Assert.InRange(inside[0], 100, 155);
+                Assert.InRange(inside[1], 100, 155);
+                Assert.InRange(inside[2], 100, 155);
+
+                // Erase and Undo restore the mosaic element
+                Assert.Equal(1, window.EraseAt(new Point(80, 50)));
+                Assert.Empty(window.AnnotationCanvas.Children);
+                window.UndoLastAnnotation();
+                Assert.Contains(mosaic, window.AnnotationCanvas.Children.Cast<UIElement>());
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Fact]
+    public void BlurAndMosaicStrengthSlider_ShowsContextuallyAndUpdatesLive()
+    {
+        RunInSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                // Left half white, right half black so mosaic block sizes visibly alter boundary block averages.
+                const int width = 200;
+                const int height = 120;
+                int stride = width * 4;
+                byte[] pixels = new byte[stride * height];
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        byte v = (x % 16 < 8) ? (byte)255 : (byte)0;
+                        int i = y * stride + x * 4;
+                        pixels[i + 0] = v;
+                        pixels[i + 1] = v;
+                        pixels[i + 2] = v;
+                        pixels[i + 3] = 255;
+                    }
+                }
+                var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+                bitmap.Freeze();
+
+                window.SetCurrent(bitmap);
+                window.AnnotationCanvas.Width = width;
+                window.AnnotationCanvas.Height = height;
+                window.AnnotationCanvas.Measure(new Size(width, height));
+                window.AnnotationCanvas.Arrange(new Rect(0, 0, width, height));
+                window.AnnotationCanvas.UpdateLayout();
+
+                // Default state: color/size controls visible, strength slider collapsed
+                Assert.Equal(Visibility.Visible, window.StyleControlsPanel.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.StrengthControlsPanel.Visibility);
+
+                // Selecting a mosaic annotation reveals the strength slider
+                var mosaic = window.CreateMosaic(new Rect(16, 16, 160, 80));
+                window.SelectBlur(mosaic);
+                Assert.Equal(Visibility.Collapsed, window.StyleControlsPanel.Visibility);
+                Assert.Equal(Visibility.Visible, window.StrengthControlsPanel.Visibility);
+                Assert.Equal(5, (int)window.StrengthSlider.Value);
+                Assert.Equal("5", window.StrengthValueText.Text);
+
+                // Adjust mosaic strength to 1 (4px blocks: stays pure 0 or 255 inside 8px stripes)
+                window.SetRedactionStrength(1);
+                Assert.Equal(1, (int)window.StrengthSlider.Value);
+                Assert.Equal("1", window.StrengthValueText.Text);
+                var imgLow = (Image)mosaic.Child;
+                byte[] lowSample = ReadPixel((BitmapSource)imgLow.Source, 2, 10);
+                Assert.Equal(255, lowSample[0]);
+
+                // Adjust mosaic strength to 10 (44px blocks: averages multiple stripes into mid-gray)
+                window.SetRedactionStrength(10);
+                Assert.Equal(10, (int)window.StrengthSlider.Value);
+                Assert.Equal("10", window.StrengthValueText.Text);
+                var imgHigh = (Image)mosaic.Child;
+                byte[] highSample = ReadPixel((BitmapSource)imgHigh.Source, 2, 10);
+                Assert.InRange(highSample[0], 95, 165);
+
+                // Capture visual check screenshot with strength slider visible
+                var snap = RenderWindowContentToBitmap(window, 980, 620);
+                ScreenCaptureTests.SavePng(snap, "02_mosaic_strength_slider.png");
+
+                // Selecting a blur annotation switches slider to blur's own strength (independent of mosaic's 10)
+                var blur = window.CreateBlur(new Rect(20, 20, 80, 50));
+                window.SelectBlur(blur);
+                Assert.Equal(5, (int)window.StrengthSlider.Value);
+                window.SetRedactionStrength(8);
+                Assert.Equal(8, (int)window.StrengthSlider.Value);
+
+                // Switching back to mosaic still remembers level 10
+                window.SelectBlur(mosaic);
+                Assert.Equal(10, (int)window.StrengthSlider.Value);
+
+                // Deselecting restores color/size controls
+                window.SelectBlur(null);
+                Assert.Equal(Visibility.Visible, window.StyleControlsPanel.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.StrengthControlsPanel.Visibility);
+            }
+            finally
+            {
+                window.DisposeRecorder();
+            }
+        });
+    }
+
+    [Fact]
+    public void SettingsWindow_UpdateUiReflectsStatesAndMainWindowBadgeToggles()
+    {
+        RunInSta(() =>
+        {
+            var main = new MainWindow();
+            var settings = new SettingsWindow();
+            try
+            {
+                Assert.Equal(Visibility.Collapsed, main.UpdateBadgeDot.Visibility);
+                main.SetUpdateAvailable(true);
+                Assert.Equal(Visibility.Visible, main.UpdateBadgeDot.Visibility);
+                Assert.Equal(L10n.MainUpdateAvailableTip, main.SettingButton.ToolTip);
+
+                settings.ApplyUpdateResultForUi(new UpdateCheckResult(UpdateState.UpToDate, new Version(1, 6, 0)));
+                Assert.Equal(L10n.SettingsUpdateUpToDate, settings.UpdateStatusText.Text);
+                Assert.Equal(L10n.SettingsCheckUpdateButton, settings.UpdateActionButtonText.Text);
+
+                settings.ApplyUpdateResultForUi(new UpdateCheckResult(UpdateState.UpdateAvailable, new Version(1, 6, 0), new Version(1, 7, 0)));
+                Assert.Equal(L10n.SettingsUpdateAvailableVersion("v1.7.0"), settings.UpdateStatusText.Text);
+                Assert.Equal(L10n.SettingsUpdateNowButton, settings.UpdateActionButtonText.Text);
+
+                settings.ApplyUpdateResultForUi(new UpdateCheckResult(UpdateState.StoreCheckRequired, new Version(1, 6, 0)));
+                Assert.Equal(L10n.SettingsUpdateStoreHint, settings.UpdateStatusText.Text);
+                Assert.Equal(L10n.SettingsOpenStoreButton, settings.UpdateActionButtonText.Text);
+
+                main.SetUpdateAvailable(false);
+                Assert.Equal(Visibility.Collapsed, main.UpdateBadgeDot.Visibility);
+            }
+            finally
+            {
+                settings.Close();
+                main.DisposeRecorder();
+            }
+        });
+    }
+
     [Theory]
     [MemberData(nameof(AllLanguagesMemberData))]
     public void LanguageUiAndScreenshots_VerifyAllLabelsAndCaptureScreenshots_ForLanguage(
@@ -365,6 +564,7 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(expectedFlow, window.FlowDirection);
                 Assert.Equal(FlowDirection.LeftToRight, window.PreviewHost.FlowDirection);
                 Assert.Equal(L10n.AppSubtitle, window.SubtitleText.Text);
+                Assert.Equal(UpdateManager.FormatVersion(UpdateManager.CurrentVersion), window.AppVersionText.Text);
                 Assert.Equal(L10n.NewCapture, window.CaptureLabel.Text);
                 Assert.Equal(L10n.RecordAudio, window.RecordLabel.Text);
                 Assert.Equal(L10n.RecordVideo, window.VideoLabel.Text);
@@ -374,6 +574,8 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(L10n.ToolPen, window.PenToolLabel.Text);
                 Assert.Equal(L10n.ToolHighlight, window.HighlightToolLabel.Text);
                 Assert.Equal(L10n.ToolBlur, window.BlurToolLabel.Text);
+                Assert.Equal(L10n.ToolMosaic, window.MosaicToolLabel.Text);
+                Assert.Equal(L10n.ToolStrengthLabel, window.StrengthLabel.Text);
                 Assert.Equal(L10n.ToolEraser, window.EraserToolLabel.Text);
                 Assert.Equal(L10n.ToolCrop, window.CropToolLabel.Text);
                 Assert.Equal(L10n.Copy, window.CopyLabel.Text);
@@ -444,10 +646,15 @@ public sealed class WpfAnnotationTests
                 Assert.Equal(L10n.SettingsTrayHeader, settings.TrayHeaderText.Text);
                 Assert.Equal(L10n.SettingsOpenTaskbarSettings, settings.OpenTaskbarSettingsButtonText.Text);
                 Assert.Equal(L10n.SettingsLanguageHeader, settings.LangHeaderText.Text);
+                Assert.Equal(L10n.SettingsUpdateHeader, settings.UpdateHeaderText.Text);
+                Assert.Equal(L10n.SettingsCheckUpdateButton, settings.UpdateActionButtonText.Text);
+                Assert.Equal(
+                    L10n.SettingsCurrentVersion(UpdateManager.FormatVersion(UpdateManager.CurrentVersion)),
+                    settings.VersionBadgeText.Text);
                 Assert.Equal(L10n.SettingsClose, settings.CloseButton.Content);
 
                 string settingsFile = Path.Combine(code, "3_settings.png");
-                var settingsSnap = RenderWindowContentToBitmap(settings, 460, 760);
+                var settingsSnap = RenderWindowContentToBitmap(settings, 460, 780);
                 ScreenCaptureTests.SavePng(settingsSnap, settingsFile);
                 settings.Close();
 

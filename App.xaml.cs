@@ -78,6 +78,27 @@ public partial class App : Application
         // so Print Screen and tray capture are immediately ready without a popup window.
         if (!silentStart)
             _main.Show();
+
+        // Silently check for updates in the background and show a subtle dot on Settings if an update is available.
+        _ = CheckForUpdatesSilentlyAsync();
+    }
+
+    private async Task CheckForUpdatesSilentlyAsync()
+    {
+        try
+        {
+            await Task.Delay(2500);
+            IntPtr hwnd = _main != null ? new System.Windows.Interop.WindowInteropHelper(_main).Handle : IntPtr.Zero;
+            var result = await UpdateManager.CheckForUpdatesAsync(hwnd);
+            if (result.State == UpdateState.UpdateAvailable)
+            {
+                await Dispatcher.InvokeAsync(() => _main?.SetUpdateAvailable(true));
+            }
+        }
+        catch
+        {
+            // Ignore transient background update check errors.
+        }
     }
 
     private async void ExitApp()

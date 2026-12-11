@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AppVersionText.Text = UpdateManager.FormatVersion(UpdateManager.CurrentVersion);
         SourceInitialized += (_, _) => NativeMethods.ApplyDarkTitleBar(this);
         DpiChanged += (_, _) => UpdatePreviewSize();
         InitAnnotationTools();
@@ -40,6 +41,15 @@ public partial class MainWindow : Window
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e) => ApplyLanguage();
+
+    private bool _updateAvailable;
+
+    internal void SetUpdateAvailable(bool available)
+    {
+        _updateAvailable = available;
+        UpdateBadgeDot.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        SettingButton.ToolTip = available ? L10n.MainUpdateAvailableTip : L10n.SettingsTitle;
+    }
 
     private void SettingButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
@@ -74,7 +84,7 @@ public partial class MainWindow : Window
         SavedItemsTitleText.Text = L10n.SavedItemsTitle;
         SavedItemsEmptyText.Text = L10n.SavedItemsEmpty;
         ClearSavedItemsButton.Content = L10n.SavedItemsClear;
-        SettingButton.ToolTip = L10n.SettingsTitle;
+        SettingButton.ToolTip = _updateAvailable ? L10n.MainUpdateAvailableTip : L10n.SettingsTitle;
 
         RecordButton.ToolTip = _recorder.IsRecording ? L10n.StopAudioTip : L10n.RecordAudioTip;
         RecordLabel.Text = _recorder.IsRecording
@@ -102,6 +112,10 @@ public partial class MainWindow : Window
         HighlightToolButton.ToolTip = L10n.ToolHighlightTip;
         BlurToolLabel.Text = L10n.ToolBlur;
         BlurToolButton.ToolTip = L10n.ToolBlurTip;
+        MosaicToolLabel.Text = L10n.ToolMosaic;
+        MosaicToolButton.ToolTip = L10n.ToolMosaicTip;
+        StrengthLabel.Text = L10n.ToolStrengthLabel;
+        StrengthSlider.ToolTip = L10n.ToolStrengthTip;
         EraserToolLabel.Text = L10n.ToolEraser;
         EraserToolButton.ToolTip = L10n.ToolEraserTip;
         CropToolLabel.Text = L10n.ToolCrop;
@@ -724,7 +738,7 @@ public partial class MainWindow : Window
     private static readonly Brush FocusChromeBrush = Frozen(Color.FromRgb(0x8B, 0x5C, 0xF6));
     private static readonly Brush HoverChromeBrush = Frozen(Color.FromArgb(0x90, 0xFF, 0xFF, 0xFF));
 
-    private enum AnnotationTool { None, Text, Arrow, Pen, Highlight, Blur, Eraser, Crop }
+    private enum AnnotationTool { None, Text, Arrow, Pen, Highlight, Blur, Mosaic, Eraser, Crop }
 
     private readonly record struct UndoRecord(UIElement Element, int Index, bool WasErased);
 
@@ -764,16 +778,27 @@ public partial class MainWindow : Window
         public int SizeIndex;
     }
 
-    /// <summary>Model behind a blur region <see cref="Border"/> (stored in its Tag).</summary>
+    /// <summary>Model behind a blur or mosaic region <see cref="Border"/> (stored in its Tag).</summary>
     private sealed class BlurData
     {
         public Rect Rect;
-        public int SizeIndex;
+        public int Strength = DefaultRedactionStrength;
+        public bool IsMosaic;
     }
+
+    private const int MinRedactionStrength = 1;
+    private const int MaxRedactionStrength = 10;
+    private const int DefaultRedactionStrength = 5;
+
+    private static readonly int[] BlurRadii = [3, 5, 8, 11, 14, 18, 22, 27, 32, 38];
+    private static readonly int[] MosaicBlockSizes = [4, 6, 8, 11, 14, 18, 23, 28, 36, 44];
 
     private AnnotationTool _tool;
     private Color _textColor = TextPalette[0];
     private int _textSizeIndex = 4; // 24
+    private int _blurStrength = DefaultRedactionStrength;
+    private int _mosaicStrength = DefaultRedactionStrength;
+    private bool _updatingStrengthSlider;
     private TextBox? _activeText;
     private Border? _selectedTextHolder;
     private bool _exporting;
@@ -843,6 +868,7 @@ public partial class MainWindow : Window
     private void PenToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Pen);
     private void HighlightToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Highlight);
     private void BlurToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Blur);
+    private void MosaicToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Mosaic);
     private void EraserToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Eraser);
     private void CropToolButton_Click(object sender, RoutedEventArgs e) => ToggleTool(AnnotationTool.Crop);
 
@@ -853,14 +879,20 @@ public partial class MainWindow : Window
         if (tool != AnnotationTool.Crop) CancelCropSelection();
         if (tool != AnnotationTool.Eraser) HideEraserIndicator();
         if (tool is AnnotationTool.Crop or AnnotationTool.Eraser) EndTextEditing();
+        if (tool is AnnotationTool.Blur or AnnotationTool.Mosaic &&
+            _selectedBlur?.Tag is BlurData sel &&
+            sel.IsMosaic != (tool == AnnotationTool.Mosaic))
+        {
+            SelectBlur(null);
+        }
         _tool = tool;
         if (tool == AnnotationTool.Highlight &&
             _selectedHighlight is null && _selectedPen is null && _selectedArrow is null && _selectedTextHolder is null && _selectedBlur is null &&
             _textColor == TextPalette[0])
         {
             _textColor = TextPalette[1]; // Default highlighter to yellow
-            UpdateToolUi();
         }
+        UpdateToolUi();
         bool allowTextHitTest = tool is not (AnnotationTool.Crop or AnnotationTool.Eraser);
         foreach (var holder in AnnotationCanvas.Children.OfType<Border>())
         {
@@ -873,6 +905,7 @@ public partial class MainWindow : Window
         StyleToolButton(PenToolButton, tool == AnnotationTool.Pen);
         StyleToolButton(HighlightToolButton, tool == AnnotationTool.Highlight);
         StyleToolButton(BlurToolButton, tool == AnnotationTool.Blur);
+        StyleToolButton(MosaicToolButton, tool == AnnotationTool.Mosaic);
         StyleToolButton(EraserToolButton, tool == AnnotationTool.Eraser);
         StyleToolButton(CropToolButton, tool == AnnotationTool.Crop);
 
@@ -881,6 +914,7 @@ public partial class MainWindow : Window
         else if (tool == AnnotationTool.Pen) ShowToast(L10n.ToastPenHint);
         else if (tool == AnnotationTool.Highlight) ShowToast(L10n.ToastHighlightHint);
         else if (tool == AnnotationTool.Blur) ShowToast(L10n.ToastBlurHint);
+        else if (tool == AnnotationTool.Mosaic) ShowToast(L10n.ToastMosaicHint);
         else if (tool == AnnotationTool.Eraser) ShowToast(L10n.ToastEraserHint);
         else if (tool == AnnotationTool.Crop) ShowToast(L10n.ToastCropHint);
     }
@@ -890,7 +924,7 @@ public partial class MainWindow : Window
         AnnotationCanvas.Cursor = _tool switch
         {
             AnnotationTool.Text => Cursors.IBeam,
-            AnnotationTool.Arrow or AnnotationTool.Pen or AnnotationTool.Highlight or AnnotationTool.Blur or AnnotationTool.Crop => Cursors.Cross,
+            AnnotationTool.Arrow or AnnotationTool.Pen or AnnotationTool.Highlight or AnnotationTool.Blur or AnnotationTool.Mosaic or AnnotationTool.Crop => Cursors.Cross,
             AnnotationTool.Eraser => Cursors.None,
             _ => _panning ? Cursors.SizeAll : _zoom > 1.0 ? Cursors.Hand : null
         };
@@ -918,11 +952,6 @@ public partial class MainWindow : Window
         if (_selectedArrow != null) ApplyArrowStyle(_selectedArrow);
         if (_selectedPen != null) ApplyPenStyle(_selectedPen);
         if (_selectedHighlight != null) ApplyHighlightStyle(_selectedHighlight);
-        if (_selectedBlur != null && _selectedBlur.Tag is BlurData blurData)
-        {
-            blurData.SizeIndex = _textSizeIndex;
-            ApplyBlurImage(_selectedBlur);
-        }
         if (_tool == AnnotationTool.Eraser && _eraserIndicator != null && _lastErasePos is Point lastPos)
             UpdateEraserIndicator(lastPos);
         UpdateToolUi();
@@ -939,13 +968,37 @@ public partial class MainWindow : Window
         if (_selectedArrow != null) ApplyArrowStyle(_selectedArrow);
         if (_selectedPen != null) ApplyPenStyle(_selectedPen);
         if (_selectedHighlight != null) ApplyHighlightStyle(_selectedHighlight);
-        if (_selectedBlur != null && _selectedBlur.Tag is BlurData blurData)
-        {
-            blurData.SizeIndex = _textSizeIndex;
-            ApplyBlurImage(_selectedBlur);
-        }
         if (_tool == AnnotationTool.Eraser && _eraserIndicator != null && _lastErasePos is Point lastPos)
             UpdateEraserIndicator(lastPos);
+        UpdateToolUi();
+    }
+
+    private void StrengthSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingStrengthSlider || !IsInitialized) return;
+        SetRedactionStrength((int)Math.Round(e.NewValue));
+    }
+
+    internal void SetRedactionStrength(int level)
+    {
+        int clamped = Math.Clamp(level, MinRedactionStrength, MaxRedactionStrength);
+
+        if (_selectedBlur != null && _selectedBlur.Tag is BlurData blurData)
+        {
+            blurData.Strength = clamped;
+            if (blurData.IsMosaic) _mosaicStrength = clamped;
+            else _blurStrength = clamped;
+            ApplyBlurImage(_selectedBlur);
+        }
+        else if (_tool == AnnotationTool.Mosaic)
+        {
+            _mosaicStrength = clamped;
+        }
+        else if (_tool == AnnotationTool.Blur)
+        {
+            _blurStrength = clamped;
+        }
+
         UpdateToolUi();
     }
 
@@ -1074,6 +1127,28 @@ public partial class MainWindow : Window
         foreach (var swatch in ColorSwatches.Children.OfType<Button>())
             swatch.BorderBrush = swatch.Tag is Color c && c == _textColor ? Brushes.White : Brushes.Transparent;
         FontSizeText.Text = TextSizes[_textSizeIndex].ToString("0");
+
+        bool showStrength = _selectedBlur != null || _tool is AnnotationTool.Blur or AnnotationTool.Mosaic;
+        StyleControlsPanel.Visibility = showStrength ? Visibility.Collapsed : Visibility.Visible;
+        StrengthControlsPanel.Visibility = showStrength ? Visibility.Visible : Visibility.Collapsed;
+
+        if (showStrength)
+        {
+            int level = _selectedBlur?.Tag is BlurData selected
+                ? selected.Strength
+                : (_tool == AnnotationTool.Mosaic ? _mosaicStrength : _blurStrength);
+
+            _updatingStrengthSlider = true;
+            try
+            {
+                StrengthSlider.Value = level;
+                StrengthValueText.Text = level.ToString();
+            }
+            finally
+            {
+                _updatingStrengthSlider = false;
+            }
+        }
     }
 
     private void ApplyTextStyle(TextBox box)
@@ -1127,7 +1202,11 @@ public partial class MainWindow : Window
                 AnnotationCanvas.CaptureMouse();
                 break;
             case AnnotationTool.Blur:
-                StartBlurSelection(pos);
+                StartBlurSelection(pos, isMosaic: false);
+                AnnotationCanvas.CaptureMouse();
+                break;
+            case AnnotationTool.Mosaic:
+                StartBlurSelection(pos, isMosaic: true);
                 AnnotationCanvas.CaptureMouse();
                 break;
             case AnnotationTool.Eraser:
@@ -1673,14 +1752,18 @@ public partial class MainWindow : Window
         return path;
     }
 
-    /// <summary>Blur kernel radius follows the shared size control (12 → 6 px, 24 → 12 px, 80 → 36 px).</summary>
-    internal static int BlurRadius(int sizeIndex) => Math.Clamp((int)Math.Round(TextSizes[sizeIndex] * 0.45), 6, 36);
+    /// <summary>Blur kernel radius for strength level 1–10 (3 px → 38 px).</summary>
+    internal static int BlurRadius(int level) => BlurRadii[Math.Clamp(level, MinRedactionStrength, MaxRedactionStrength) - 1];
 
-    private void StartBlurSelection(Point start)
+    /// <summary>Mosaic tile size for strength level 1–10 (4 px → 44 px).</summary>
+    internal static int MosaicBlockSize(int level) => MosaicBlockSizes[Math.Clamp(level, MinRedactionStrength, MaxRedactionStrength) - 1];
+
+    private void StartBlurSelection(Point start, bool isMosaic = false)
     {
         _blurStart = ClampToCanvas(start);
         var rect = new Rect(_blurStart.X, _blurStart.Y, 0, 0);
-        _drawingBlur = CreateBlurElement(rect, _textSizeIndex, renderPixels: false);
+        int strength = isMosaic ? _mosaicStrength : _blurStrength;
+        _drawingBlur = CreateBlurElement(rect, strength, isMosaic, renderPixels: false);
         AnnotationCanvas.Children.Add(_drawingBlur);
     }
 
@@ -1710,33 +1793,39 @@ public partial class MainWindow : Window
 
         ApplyBlurImage(blur);
         _undoStack.Push(new UndoRecord(blur, -1, WasErased: false));
+        SelectBlur(blur);
     }
 
-    internal Border CreateBlur(Rect rect)
+    internal Border CreateBlur(Rect rect) => CreateRedaction(rect, isMosaic: false);
+
+    internal Border CreateMosaic(Rect rect) => CreateRedaction(rect, isMosaic: true);
+
+    private Border CreateRedaction(Rect rect, bool isMosaic)
     {
         var clamped = new Rect(
             Math.Clamp(rect.X, 0, Math.Max(0, AnnotationCanvas.ActualWidth)),
             Math.Clamp(rect.Y, 0, Math.Max(0, AnnotationCanvas.ActualHeight)),
             Math.Max(1, rect.Width),
             Math.Max(1, rect.Height));
-        var blur = CreateBlurElement(clamped, _textSizeIndex, renderPixels: true);
-        AnnotationCanvas.Children.Add(blur);
-        _undoStack.Push(new UndoRecord(blur, -1, WasErased: false));
-        return blur;
+        int strength = isMosaic ? _mosaicStrength : _blurStrength;
+        var holder = CreateBlurElement(clamped, strength, isMosaic, renderPixels: true);
+        AnnotationCanvas.Children.Add(holder);
+        _undoStack.Push(new UndoRecord(holder, -1, WasErased: false));
+        return holder;
     }
 
-    private Border CreateBlurElement(Rect rect, int sizeIndex, bool renderPixels)
+    private Border CreateBlurElement(Rect rect, int strength, bool isMosaic, bool renderPixels)
     {
         var image = new Image
         {
             Stretch = Stretch.Fill,
             IsHitTestVisible = false
         };
-        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        RenderOptions.SetBitmapScalingMode(image, isMosaic ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
 
         var holder = new Border
         {
-            Tag = new BlurData { Rect = rect, SizeIndex = sizeIndex },
+            Tag = new BlurData { Rect = rect, Strength = strength, IsMosaic = isMosaic },
             Child = image,
             Background = Frozen(Color.FromArgb(0x38, 0x8B, 0x5C, 0xF6)),
             BorderThickness = new Thickness(1),
@@ -1812,8 +1901,17 @@ public partial class MainWindow : Window
         int x2 = Math.Clamp((int)Math.Round((d.Rect.X + d.Rect.Width) * sx), x1 + 1, _current.PixelWidth);
         int y2 = Math.Clamp((int)Math.Round((d.Rect.Y + d.Rect.Height) * sy), y1 + 1, _current.PixelHeight);
 
-        int radiusPx = Math.Max(2, (int)Math.Round(BlurRadius(d.SizeIndex) * Math.Max(sx, sy)));
-        img.Source = ScreenCapture.Blur(_current, new Int32Rect(x1, y1, x2 - x1, y2 - y1), radiusPx);
+        var pixelRect = new Int32Rect(x1, y1, x2 - x1, y2 - y1);
+        if (d.IsMosaic)
+        {
+            int blockPx = Math.Max(2, (int)Math.Round(MosaicBlockSize(d.Strength) * Math.Max(sx, sy)));
+            img.Source = ScreenCapture.Mosaic(_current, pixelRect, blockPx);
+        }
+        else
+        {
+            int radiusPx = Math.Max(2, (int)Math.Round(BlurRadius(d.Strength) * Math.Max(sx, sy)));
+            img.Source = ScreenCapture.Blur(_current, pixelRect, radiusPx);
+        }
         holder.Background = Brushes.Transparent;
         UpdateChrome(holder);
     }
@@ -1823,9 +1921,10 @@ public partial class MainWindow : Window
         _selectedBlur = blur;
         if (blur?.Tag is BlurData d)
         {
-            _textSizeIndex = d.SizeIndex;
-            UpdateToolUi();
+            if (d.IsMosaic) _mosaicStrength = d.Strength;
+            else _blurStrength = d.Strength;
         }
+        UpdateToolUi();
         RefreshChrome();
     }
 
@@ -2678,6 +2777,11 @@ public partial class MainWindow : Window
             {
                 e.Handled = true;
                 ToggleTool(AnnotationTool.Blur);
+            }
+            else if (e.Key == Key.M && !editing && _current != null)
+            {
+                e.Handled = true;
+                ToggleTool(AnnotationTool.Mosaic);
             }
             else if (e.Key == Key.E && !editing && _current != null)
             {

@@ -94,6 +94,72 @@ public static class ScreenCapture
         return result;
     }
 
+    /// <summary>
+    /// Crops <paramref name="region"/> from <paramref name="source"/> and applies a pixelate / mosaic
+    /// effect by averaging each <paramref name="blockSize"/> × <paramref name="blockSize"/> square tile.
+    /// </summary>
+    public static BitmapSource Mosaic(BitmapSource source, Int32Rect region, int blockSize)
+    {
+        int x = Math.Clamp(region.X, 0, Math.Max(0, source.PixelWidth - 1));
+        int y = Math.Clamp(region.Y, 0, Math.Max(0, source.PixelHeight - 1));
+        int w = Math.Clamp(region.Width, 1, source.PixelWidth - x);
+        int h = Math.Clamp(region.Height, 1, source.PixelHeight - y);
+
+        BitmapSource cropped = new CroppedBitmap(source, new Int32Rect(x, y, w, h));
+        if (cropped.Format != PixelFormats.Bgr32 && cropped.Format != PixelFormats.Bgra32 && cropped.Format != PixelFormats.Pbgra32)
+            cropped = new FormatConvertedBitmap(cropped, PixelFormats.Bgr32, null, 0);
+
+        int stride = w * 4;
+        byte[] pixels = new byte[stride * h];
+        cropped.CopyPixels(pixels, stride, 0);
+
+        int cell = Math.Clamp(blockSize, 2, Math.Max(2, Math.Max(w, h)));
+        for (int by = 0; by < h; by += cell)
+        {
+            int yEnd = Math.Min(h, by + cell);
+            for (int bx = 0; bx < w; bx += cell)
+            {
+                int xEnd = Math.Min(w, bx + cell);
+                long sumB = 0, sumG = 0, sumR = 0;
+                int count = 0;
+
+                for (int py = by; py < yEnd; py++)
+                {
+                    int row = py * stride;
+                    for (int px = bx; px < xEnd; px++)
+                    {
+                        int idx = row + px * 4;
+                        sumB += pixels[idx + 0];
+                        sumG += pixels[idx + 1];
+                        sumR += pixels[idx + 2];
+                        count++;
+                    }
+                }
+
+                byte avgB = (byte)(sumB / count);
+                byte avgG = (byte)(sumG / count);
+                byte avgR = (byte)(sumR / count);
+
+                for (int py = by; py < yEnd; py++)
+                {
+                    int row = py * stride;
+                    for (int px = bx; px < xEnd; px++)
+                    {
+                        int idx = row + px * 4;
+                        pixels[idx + 0] = avgB;
+                        pixels[idx + 1] = avgG;
+                        pixels[idx + 2] = avgR;
+                        pixels[idx + 3] = 255;
+                    }
+                }
+            }
+        }
+
+        var result = BitmapSource.Create(w, h, source.DpiX, source.DpiY, PixelFormats.Bgr32, null, pixels, stride);
+        result.Freeze();
+        return result;
+    }
+
     private static void BoxBlurHorizontal(byte[] src, byte[] dst, int w, int h, int r)
     {
         int stride = w * 4;

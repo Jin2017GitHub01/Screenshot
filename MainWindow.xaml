@@ -21,7 +21,14 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Capture Everything" FontSize="15.5" FontWeight="SemiBold"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Capture Everything" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeSubtleBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AppVersionText" Text="v1.6.0" FontSize="10.5" FontWeight="Medium"
+                                       Foreground="{StaticResource MutedBrush}"/>
+                        </Border>
+                    </StackPanel>
                     <TextBlock x:Name="SubtitleText" Text="Catch every pixel" FontSize="11.5" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>
             </StackPanel>
@@ -81,8 +88,13 @@
 
                 <Button x:Name="SettingButton" Style="{StaticResource GhostButton}" Padding="10,9" Margin="2,0,0,0"
                         Click="SettingButton_Click" ToolTip="Setting">
-                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Grid>
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                   Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <Ellipse x:Name="UpdateBadgeDot" Width="7" Height="7" Fill="{StaticResource SuccessBrush}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0"
+                                 Visibility="Collapsed"/>
+                    </Grid>
                 </Button>
             </StackPanel>
         </Grid>
@@ -191,6 +203,13 @@
                                         <TextBlock x:Name="BlurToolLabel" Text="Blur"/>
                                     </StackPanel>
                                 </Button>
+                                <Button x:Name="MosaicToolButton" Style="{StaticResource ToolButton}" Margin="2,0,0,0"
+                                        Click="MosaicToolButton_Click" ToolTip="Mosaic sensitive area (M) – drag a rectangle on the image">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE80A;" Style="{StaticResource IconText}"/>
+                                        <TextBlock x:Name="MosaicToolLabel" Text="Mosaic"/>
+                                    </StackPanel>
+                                </Button>
                                 <Button x:Name="EraserToolButton" Style="{StaticResource ToolButton}" Margin="2,0,0,0"
                                         Click="EraserToolButton_Click" ToolTip="Eraser (E) – click or drag over annotations to erase">
                                     <StackPanel Orientation="Horizontal">
@@ -207,12 +226,24 @@
                                 </Button>
 
                                 <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,5"/>
-                                <StackPanel x:Name="ColorSwatches" Orientation="Horizontal" Margin="2,0" VerticalAlignment="Center"/>
-                                <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,5"/>
-                                <Button x:Name="SmallerButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE738;" Click="FontSmaller_Click" ToolTip="Smaller (text size / stroke thickness)"/>
-                                <TextBlock x:Name="FontSizeText" Width="24" TextAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Text="24"/>
-                                <Button x:Name="LargerButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE710;" Click="FontLarger_Click" ToolTip="Larger (text size / stroke thickness)"/>
+                                <StackPanel x:Name="StyleControlsPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel x:Name="ColorSwatches" Orientation="Horizontal" Margin="2,0" VerticalAlignment="Center"/>
+                                    <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,5"/>
+                                    <Button x:Name="SmallerButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE738;" Click="FontSmaller_Click" ToolTip="Smaller (text size / stroke thickness)"/>
+                                    <TextBlock x:Name="FontSizeText" Width="24" TextAlignment="Center" VerticalAlignment="Center"
+                                               FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Text="24"/>
+                                    <Button x:Name="LargerButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE710;" Click="FontLarger_Click" ToolTip="Larger (text size / stroke thickness)"/>
+                                </StackPanel>
+                                <StackPanel x:Name="StrengthControlsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <TextBlock x:Name="StrengthLabel" Text="Strength" FontSize="12" FontWeight="Medium"
+                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="4,0,8,0"/>
+                                    <Slider x:Name="StrengthSlider" Style="{StaticResource ModernSlider}" Width="116"
+                                            Minimum="1" Maximum="10" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            VerticalAlignment="Center" ValueChanged="StrengthSlider_ValueChanged"
+                                            ToolTip="Adjust blur / mosaic strength (1–10)"/>
+                                    <TextBlock x:Name="StrengthValueText" Width="22" TextAlignment="Center" VerticalAlignment="Center"
+                                               FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="6,0,2,0" Text="5"/>
+                                </StackPanel>
                                 <Rectangle Width="1" Fill="{StaticResource StrokeBrush}" Margin="6,5"/>
                                 <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE7A7;" Click="Undo_Click" ToolTip="Undo last action (Ctrl+Z)"/>
                                 <Button x:Name="ClearButton" Style="{StaticResource IconButton}" Padding="7,6" Content="&#xE74D;" Click="ClearText_Click" ToolTip="Delete selected annotation (Delete)"/>

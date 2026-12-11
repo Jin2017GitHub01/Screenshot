@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace Screenshot;
@@ -11,11 +12,16 @@ public partial class SettingsWindow : Window
     private readonly List<(AppLanguage Language, Button Button, TextBlock Check)> _languageButtons = [];
     private StartupStatus _startupStatus = StartupStatus.Disabled;
     private bool _startupBusy;
+    private UpdateCheckResult? _updateResult;
+    private bool _updateBusy;
+    private bool _updateInstalling;
+    private double? _updateProgressPct;
 
     public SettingsWindow()
     {
         InitializeComponent();
         BuildLanguageButtons();
+        _updateResult = UpdateManager.LastCheckResult;
         SourceInitialized += (_, _) => NativeMethods.ApplyDarkTitleBar(this);
         Loaded += async (_, _) => await RefreshStartupStatusAsync();
         Activated += async (_, _) => await RefreshStartupStatusAsync();
@@ -29,6 +35,7 @@ public partial class SettingsWindow : Window
         ApplyLanguage();
         ApplyPrintScreenState();
         ApplyStartupState();
+        ApplyUpdateUi();
     }
 
     private void BuildLanguageButtons()
@@ -99,6 +106,9 @@ public partial class SettingsWindow : Window
         OpenTaskbarSettingsButtonText.Text = L10n.SettingsOpenTaskbarSettings;
         LangHeaderText.Text = L10n.SettingsLanguageHeader;
         LangDescText.Text = L10n.SettingsLanguageDesc;
+        UpdateHeaderText.Text = L10n.SettingsUpdateHeader;
+        VersionBadgeText.Text = L10n.SettingsCurrentVersion(UpdateManager.FormatVersion(UpdateManager.CurrentVersion));
+        ApplyUpdateUi();
         CloseButton.Content = L10n.SettingsClose;
 
         foreach (var (lang, button, check) in _languageButtons)
@@ -193,6 +203,147 @@ public partial class SettingsWindow : Window
             Process.Start(new ProcessStartInfo("ms-settings:taskbar") { UseShellExecute = true });
         }
         catch { /* ignore if URI cannot be launched */ }
+    }
+
+    internal void ApplyUpdateResultForUi(UpdateCheckResult? result)
+    {
+        _updateResult = result;
+        ApplyUpdateUi();
+    }
+
+    private void ApplyUpdateUi()
+    {
+        UpdateActionButton.IsEnabled = !_updateBusy;
+
+        if (_updateInstalling)
+        {
+            UpdateStatusText.Foreground = (Brush)FindResource("TextBrush");
+            UpdateStatusText.Text = _updateProgressPct is double pct && pct > 0
+                ? $"{L10n.SettingsUpdateInstalling} ({pct:0}%)"
+                : L10n.SettingsUpdateInstalling;
+            UpdateActionIcon.Text = "\uE896";
+            UpdateActionButtonText.Text = L10n.SettingsUpdateNowButton;
+            UpdateActionButton.Style = (Style)FindResource("PrimaryButton");
+            UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+            return;
+        }
+
+        if (_updateBusy)
+        {
+            UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+            UpdateStatusText.Text = L10n.SettingsUpdateChecking;
+            UpdateActionIcon.Text = "\uE777";
+            UpdateActionButtonText.Text = L10n.SettingsCheckUpdateButton;
+            UpdateActionButton.Style = (Style)FindResource("BaseButton");
+            UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+            return;
+        }
+
+        switch (_updateResult?.State)
+        {
+            case UpdateState.UpdateAvailable:
+                UpdateStatusText.Foreground = (Brush)FindResource("SuccessBrush");
+                UpdateStatusText.Text = _updateResult.LatestVersion is Version latest
+                    ? L10n.SettingsUpdateAvailableVersion(UpdateManager.FormatVersion(latest))
+                    : L10n.SettingsUpdateAvailable;
+                UpdateActionIcon.Text = "\uE896";
+                UpdateActionButtonText.Text = L10n.SettingsUpdateNowButton;
+                UpdateActionButton.Style = (Style)FindResource("PrimaryButton");
+                UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+                break;
+
+            case UpdateState.UpToDate:
+                UpdateStatusText.Foreground = (Brush)FindResource("SuccessBrush");
+                UpdateStatusText.Text = L10n.SettingsUpdateUpToDate;
+                UpdateActionIcon.Text = "\uE777";
+                UpdateActionButtonText.Text = L10n.SettingsCheckUpdateButton;
+                UpdateActionButton.Style = (Style)FindResource("BaseButton");
+                UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+                break;
+
+            case UpdateState.StoreCheckRequired:
+                UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+                UpdateStatusText.Text = L10n.SettingsUpdateStoreHint;
+                UpdateActionIcon.Text = "\uE8A7";
+                UpdateActionButtonText.Text = L10n.SettingsOpenStoreButton;
+                UpdateActionButton.Style = (Style)FindResource("BaseButton");
+                UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+                break;
+
+            case UpdateState.Failed:
+                UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+                UpdateStatusText.Text = L10n.SettingsUpdateFailed;
+                UpdateActionIcon.Text = "\uE777";
+                UpdateActionButtonText.Text = L10n.SettingsCheckUpdateButton;
+                UpdateActionButton.Style = (Style)FindResource("BaseButton");
+                UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+                break;
+
+            default:
+                UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+                UpdateStatusText.Text = L10n.SettingsUpdateIdle;
+                UpdateActionIcon.Text = "\uE777";
+                UpdateActionButtonText.Text = L10n.SettingsCheckUpdateButton;
+                UpdateActionButton.Style = (Style)FindResource("BaseButton");
+                UpdateActionButton.Padding = new Thickness(12, 7, 12, 7);
+                break;
+        }
+    }
+
+    private async void UpdateActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy) return;
+
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+
+        if (_updateResult?.State == UpdateState.StoreCheckRequired)
+        {
+            UpdateManager.OpenStorePage();
+            return;
+        }
+
+        if (_updateResult?.State == UpdateState.UpdateAvailable)
+        {
+            _updateBusy = true;
+            _updateInstalling = true;
+            _updateProgressPct = null;
+            ApplyUpdateUi();
+            try
+            {
+                var progress = new Progress<double>(pct =>
+                {
+                    _updateProgressPct = pct;
+                    ApplyUpdateUi();
+                });
+                var outcome = await UpdateManager.ApplyUpdateAsync(_updateResult, hwnd, progress);
+                if (outcome == UpdateApplyOutcome.Completed)
+                {
+                    _updateResult = new UpdateCheckResult(UpdateState.UpToDate, UpdateManager.CurrentVersion);
+                }
+            }
+            finally
+            {
+                _updateBusy = false;
+                _updateInstalling = false;
+                _updateProgressPct = null;
+                ApplyUpdateUi();
+            }
+            return;
+        }
+
+        _updateBusy = true;
+        ApplyUpdateUi();
+        try
+        {
+            _updateResult = await UpdateManager.CheckForUpdatesAsync(hwnd);
+            if (Owner is MainWindow main)
+                main.SetUpdateAvailable(_updateResult.State == UpdateState.UpdateAvailable);
+        }
+        finally
+        {
+            _updateBusy = false;
+            ApplyUpdateUi();
+        }
     }
 
     private void StyleLanguageButton(Button button, UIElement checkIcon, bool selected)

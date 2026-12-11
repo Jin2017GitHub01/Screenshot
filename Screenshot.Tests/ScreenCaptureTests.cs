@@ -129,4 +129,61 @@ public sealed class ScreenCaptureTests
         Assert.InRange(center[1], 100, 155);
         Assert.InRange(center[2], 100, 155);
     }
+
+    [Fact]
+    public void Mosaic_PixelatesRegionIntoUniformBlocks()
+    {
+        const int width = 64;
+        const int height = 64;
+        int stride = width * 4;
+        byte[] pixels = new byte[stride * height];
+
+        // Left half: alternating black/white checkerboard (averages to ~127);
+        // Right half: pure bright blue (B=255, G=0, R=0).
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int offset = y * stride + x * 4;
+                if (x < 32)
+                {
+                    byte v = ((x + y) % 2 == 0) ? (byte)255 : (byte)0;
+                    pixels[offset + 0] = v;
+                    pixels[offset + 1] = v;
+                    pixels[offset + 2] = v;
+                }
+                else
+                {
+                    pixels[offset + 0] = 255;
+                    pixels[offset + 1] = 0;
+                    pixels[offset + 2] = 0;
+                }
+                pixels[offset + 3] = 255;
+            }
+        }
+
+        var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+        source.Freeze();
+
+        var mosaic = ScreenCapture.Mosaic(source, new Int32Rect(0, 0, 64, 64), blockSize: 16);
+        Assert.Equal(64, mosaic.PixelWidth);
+        Assert.Equal(64, mosaic.PixelHeight);
+
+        // Two different pixels inside the first 16x16 block must have the exact same averaged gray color.
+        byte[] p0 = new byte[4];
+        byte[] p1 = new byte[4];
+        mosaic.CopyPixels(new Int32Rect(0, 0, 1, 1), p0, 4, 0);
+        mosaic.CopyPixels(new Int32Rect(15, 15, 1, 1), p1, 4, 0);
+        Assert.Equal(p0[0], p1[0]);
+        Assert.Equal(p0[1], p1[1]);
+        Assert.Equal(p0[2], p1[2]);
+        Assert.InRange(p0[0], 110, 145);
+
+        // A pixel in the right-half blue block must remain pure blue.
+        byte[] blue = new byte[4];
+        mosaic.CopyPixels(new Int32Rect(40, 20, 1, 1), blue, 4, 0);
+        Assert.Equal(255, blue[0]);
+        Assert.Equal(0, blue[1]);
+        Assert.Equal(0, blue[2]);
+    }
 }
