@@ -204,6 +204,9 @@ public partial class MainWindow : Window
     {
         Show();
         WindowState = previousState == WindowState.Minimized ? WindowState.Normal : previousState;
+        bool wasTopmost = Topmost;
+        Topmost = true;
+        Topmost = wasTopmost;
         Activate();
     }
 

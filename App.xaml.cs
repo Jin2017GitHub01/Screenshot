@@ -5,8 +5,11 @@ namespace Screenshot;
 public partial class App : Application
 {
     private const string SingleInstanceMutexName = @"Local\SnipByJin.SingleInstance";
+    private const string ShowWindowEventName = @"Local\SnipByJin.ShowWindow";
 
     private Mutex? _singleInstance;
+    private EventWaitHandle? _showWindowEvent;
+    private RegisteredWaitHandle? _showWindowWait;
     private TrayIcon? _tray;
     private MainWindow? _main;
     private PrintScreenHook? _printScreenHook;
@@ -26,13 +29,18 @@ public partial class App : Application
             _singleInstance.Dispose();
             _singleInstance = null;
             if (!silentStart)
-            {
-                MessageBox.Show(L10n.AlreadyRunningMessage, "Capture Everything",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+                SignalExistingInstance();
             Shutdown();
             return;
         }
+
+        _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+        _showWindowWait = ThreadPool.RegisterWaitForSingleObject(
+            _showWindowEvent,
+            (_, _) => Dispatcher.InvokeAsync(() => _main?.ShowFromTray()),
+            null,
+            Timeout.Infinite,
+            executeOnlyOnce: false);
 
         _tray = new TrayIcon();
         _main = new MainWindow();
@@ -108,8 +116,26 @@ public partial class App : Application
         Shutdown();
     }
 
+    private static void SignalExistingInstance()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowWindowEventName, out var showEvent))
+            {
+                using (showEvent)
+                    showEvent.Set();
+            }
+        }
+        catch
+        {
+            // Ignore if the existing instance cannot be signaled.
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        _showWindowWait?.Unregister(null);
+        _showWindowEvent?.Dispose();
         _printScreenHook?.Dispose();
         _main?.DisposeRecorder();
         _tray?.Dispose();
